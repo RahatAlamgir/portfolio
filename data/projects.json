@@ -3,6 +3,25 @@
   "pageSize": 6,
   "items": [
     {
+      "title": "CraftyBay",
+      "kind": "Flutter · Mobile",
+      "categories": ["Mobile"],
+      "image": "assets/projects/craftyBay.webp",
+      "description": "E-commerce app with OTP sign-up, product browsing and search, reviews, wish list and cart, built on a REST API.",
+      "longDescription": "A mobile shopping app built with Flutter as an assignment for the Ostad Flutter course. It covers the customer side of a store end to end: email OTP sign-up and login, browsing by category and brand, search, product details with colour and size pickers, reviews, a wish list and a cart, all talking to a REST API.",
+      "highlights": [
+        "Sign-up with email OTP verification and a saved login token",
+        "Home with banner carousel, categories, brands and a Popular row ranked by reviews",
+        "Product lists that load page by page as you scroll",
+        "Product details with photo carousel, colour and size pickers and quantity",
+        "Reviews with star ratings, a cart with running total and a wish list",
+        "Clean layers: page, provider, service and one network class, with Retry on errors"
+      ],
+      "tags": ["Flutter", "Dart", "Provider", "REST API", "Material 3"],
+      "repo": "https://github.com/RahatAlamgir/crafty_bay",
+      "youtube": ""
+    },
+    {
       "title": "Real-Time Location Tracker",
       "kind": "Flutter · Mobile",
       "categories": ["Mobile"],

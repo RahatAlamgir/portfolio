@@ -4,15 +4,52 @@ import { el, icon, externalLink, fmt, sectionHeading } from "../core/dom.js";
 import { countProjects } from "../core/data.js";
 import { projectMedia, tagList } from "../components/media.js";
 import { createPager } from "../components/pagination.js";
+import { motionOn, playSlide, clearSlide, decodeImages, setMoving } from "../core/slide.js";
 
 export function renderProjects(mount, { site, projects }, openDialog) {
   const { ui } = site;
   const state = { filter: projects.filters[0] || "All", page: 1, list: [] };
 
   const filtersEl = el("div", { className: "filters", role: "group", "aria-label": ui.filterProjects });
-  const grid = el("div", { className: "project-grid", "aria-live": "polite" });
+  let grid = el("div", { className: "project-grid", "aria-live": "polite" });
+  const stage = el("div", { className: "project-stage" }, [grid]);
   const head = el("div", { className: "section-head" }, [el("div", {}, sectionHeading(site.sections.work)), filtersEl]);
-  const pager = createPager(ui, (page) => { state.page = page; update({ animate: true, scroll: true }); });
+  // Next page: old cards leave to the left while the new ones arrive from the right (previous page: reversed).
+  // Both grids move at the same time, which looks smoother than "out, then in".
+  let sliding = false;
+  const SLIDE_PX = 140;
+  const pager = createPager(ui, async (page) => {
+    if (sliding) return;
+    const direction = page > state.page ? 1 : -1;
+    state.page = page;
+    if (!motionOn() || !grid.children.length) { update({ scroll: true }); return; }
+
+    sliding = true;
+    const leaving = grid;
+    const arriving = el("div", { className: "project-grid", "aria-live": "polite" }, pageCards().map(card));
+    await decodeImages(arriving); // images ready before anything moves, so nothing pops in
+
+    keepSectionInView();
+    stage.style.pointerEvents = "none"; // no hover / tilt work while moving
+    stage.classList.add("is-sliding");
+    leaving.classList.add("is-leaving");
+    stage.append(arriving);
+    grid = arriving;
+    pager.update(state.page, pageCount());
+    setMoving([leaving, arriving], true);
+
+    await Promise.all([
+      playSlide(leaving, 0, -direction * SLIDE_PX, 420),
+      playSlide(arriving, direction * SLIDE_PX, 0, 420)
+    ]);
+
+    leaving.remove();
+    clearSlide(arriving);
+    setMoving(arriving, false);
+    stage.classList.remove("is-sliding");
+    stage.style.pointerEvents = "";
+    sliding = false;
+  });
 
   function card(project) {
     return el("article", {
@@ -51,32 +88,41 @@ export function renderProjects(mount, { site, projects }, openDialog) {
     ));
   }
 
+  const filtered = () => (state.filter === "All"
+    ? projects.items
+    : projects.items.filter((p) => p.categories.includes(state.filter)));
+  const pageCount = () => Math.max(1, Math.ceil(filtered().length / projects.pageSize));
+  const pageCards = () => {
+    const start = (state.page - 1) * projects.pageSize;
+    return filtered().slice(start, start + projects.pageSize);
+  };
+
+  /** Bring the top of the section back into view (instantly, so it does not fight the slide). */
+  function keepSectionInView() {
+    if (head.getBoundingClientRect().top < 0) head.scrollIntoView({ behavior: "instant", block: "start" });
+  }
+
   function update({ animate = false, scroll = false } = {}) {
     renderFilters();
-    const list = state.filter === "All"
-      ? projects.items
-      : projects.items.filter((p) => p.categories.includes(state.filter));
-    state.list = list;
+    state.list = filtered();
+    state.page = Math.min(state.page, pageCount());
 
-    const pages = Math.max(1, Math.ceil(list.length / projects.pageSize));
-    state.page = Math.min(state.page, pages);
-    const start = (state.page - 1) * projects.pageSize;
-    const shown = list.slice(start, start + projects.pageSize);
-
-    if (list.length) {
-      const cards = shown.map(card);
+    if (state.list.length) {
+      const cards = pageCards().map(card);
       if (animate) cards.forEach((c, i) => { c.classList.add("enter"); c.style.setProperty("--i", String(i)); });
       grid.replaceChildren(...cards);
     } else {
       grid.replaceChildren(el("p", { className: "empty-state", text: ui.noProjects }));
     }
 
-    pager.update(state.page, pages);
-
-    // Moving to another page from far down: bring the top of the section back into view
-    if (scroll && head.getBoundingClientRect().top < 0) head.scrollIntoView({ behavior: "smooth", block: "start" });
+    pager.update(state.page, pageCount());
+    if (scroll) keepSectionInView();
   }
 
-  mount.replaceChildren(head, grid, pager.element);
+  mount.replaceChildren(head, stage, pager.element);
   update();
+
+  // Warm the cache for the other pages' images once the browser is idle, so sliding to them never waits
+  const preload = () => projects.items.forEach((p) => { if (p.image) new Image().src = p.image; });
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(preload);
 }

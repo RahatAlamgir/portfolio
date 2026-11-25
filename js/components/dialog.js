@@ -2,6 +2,7 @@
 
 import { el, icon, externalLink } from "../core/dom.js";
 import { projectMedia, tagList } from "./media.js";
+import { motionOn, playSlide, clearSlide, decodeImages, setMoving } from "../core/slide.js";
 
 export function createProjectDialog(dialog, ui) {
   const closeButton = el("button", {
@@ -14,10 +15,37 @@ export function createProjectDialog(dialog, ui) {
   // Previous / next project (only shown when there is more than one in the list)
   let list = [];
   let index = 0;
-  const step = (delta) => {
-    if (list.length < 2) return;
+  let sliding = false;
+  const SLIDE_PX = 56;
+
+  // Old project slides out to one side, the new one slides in from the other.
+  // Only the content moves: the arrows, counter and close button stay where they are.
+  const step = async (delta) => {
+    if (list.length < 2 || sliding) return;
     index = (index + delta + list.length) % list.length;
+
+    if (!motionOn()) { show(list[index]); return; }
+
+    sliding = true;
+    dialog.style.overflowX = "hidden"; // no horizontal scrollbar while content is off to the side
+    dialog.style.pointerEvents = "none";
+    const moving = () => [media.firstElementChild, body];
+
+    setMoving(moving(), true);
+    await playSlide(moving(), 0, -delta * SLIDE_PX, 180);
+    clearSlide([body]);
     show(list[index]);
+    // hold the new content invisible until its image is decoded, then slide it in
+    moving().forEach((n) => { n.style.opacity = "0"; });
+    await decodeImages(media);
+    moving().forEach((n) => { n.style.opacity = ""; });
+    setMoving(moving(), true);
+    await playSlide(moving(), delta * SLIDE_PX, 0, 320);
+    clearSlide(moving());
+    setMoving(moving(), false);
+    dialog.style.overflowX = "";
+    dialog.style.pointerEvents = "";
+    sliding = false;
   };
   const prevButton = el("button", {
     className: "icon-btn dialog-nav dialog-prev",

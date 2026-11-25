@@ -1,5 +1,11 @@
 /* Project cards and grid */
 
+/* Wrapper that lets the old and new page of cards slide past each other */
+.project-stage { position: relative; }
+.project-stage.is-sliding { overflow-x: clip; overflow-clip-margin: 0; }
+.project-grid.is-leaving { position: absolute; top: 0; left: 0; width: 100%; }
+.project-stage.is-sliding .card { transition: none; } /* no hover/tilt transitions while moving */
+
 .project-grid {
   margin-top: 40px;
   display: grid;
