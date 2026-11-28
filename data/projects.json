@@ -1,12 +1,23 @@
 {
-  "filters": ["All", "Game Dev", "Mobile", "Web", "C++", "Other"],
+  "filters": [
+    "All",
+    "Game Dev",
+    "Mobile",
+    "Web",
+    "C++",
+    "Other"
+  ],
   "pageSize": 6,
   "items": [
     {
       "title": "CraftyBay",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/craftyBay.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "E-commerce app with OTP sign-up, product browsing and search, reviews, wish list and cart, built on a REST API.",
       "longDescription": "A mobile shopping app built with Flutter as an assignment for the Ostad Flutter course. It covers the customer side of a store end to end: email OTP sign-up and login, browsing by category and brand, search, product details with colour and size pickers, reviews, a wish list and a cart, all talking to a REST API.",
       "highlights": [
@@ -17,15 +28,25 @@
         "Reviews with star ratings, a cart with running total and a wish list",
         "Clean layers: page, provider, service and one network class, with Retry on errors"
       ],
-      "tags": ["Flutter", "Dart", "Provider", "REST API", "Material 3"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "Provider",
+        "REST API",
+        "Material 3"
+      ],
       "repo": "https://github.com/RahatAlamgir/crafty_bay",
       "youtube": ""
     },
     {
       "title": "Real-Time Location Tracker",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/locationTracker.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Live location tracking, route recording and saved paths on Google Maps.",
       "longDescription": "A Flutter app built with Google Maps and Geolocator that delivers real-time location tracking, dynamic route recording, interactive map animations and local storage for saved paths.",
       "highlights": [
@@ -34,15 +55,24 @@
         "Animated, interactive map camera",
         "Saved paths stored locally on the device"
       ],
-      "tags": ["Flutter", "Dart", "Google Maps API"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "Google Maps API"
+      ],
       "repo": "https://github.com/RahatAlamgir/real_time_location_tracker",
       "youtube": ""
     },
     {
       "title": "Flappy Bird Clone",
       "kind": "Flutter · Flame",
-      "categories": ["Game Dev", "Mobile"],
+      "categories": [
+        "Game Dev",
+        "Mobile"
+      ],
       "image": "assets/projects/FlappyBird.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "2D arcade game with collision detection, parallax backgrounds and a saved best score.",
       "longDescription": "A Flappy Bird–inspired 2D game built with Flutter and the Flame engine, using game components, collision detection and a parallax background.",
       "highlights": [
@@ -51,15 +81,24 @@
         "Layered parallax background",
         "Best score saved locally"
       ],
-      "tags": ["Flutter", "Dart", "Flame", "Parallax"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "Flame",
+        "Parallax"
+      ],
       "repo": "https://github.com/RahatAlamgir/flappy_bird",
       "youtube": "https://youtube.com/shorts/QBKQ3Z4OK9U"
     },
     {
       "title": "Third-Person Shooter",
       "kind": "Unity · 3D prototype",
-      "categories": ["Game Dev"],
+      "categories": [
+        "Game Dev"
+      ],
       "image": "assets/projects/3dThirdPersonShooter.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Third-person movement, shooting and object interaction with DOTween-driven doors and chests.",
       "longDescription": "A 3D third-person shooter prototype made with Unity, focused on character movement, shooting and basic object interaction.",
       "highlights": [
@@ -67,15 +106,24 @@
         "Shooting mechanics",
         "Door, chest and moving-object animation with DOTween"
       ],
-      "tags": ["Unity", "C#", "DOTween", "Starter Assets"],
+      "tags": [
+        "Unity",
+        "C#",
+        "DOTween",
+        "Starter Assets"
+      ],
       "repo": "https://github.com/RahatAlamgir/Third-person-shooter-prototype",
       "youtube": "https://youtu.be/QGNqRSfj12A"
     },
     {
       "title": "Task Manager",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/MyTask.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Auth, profile editing, task CRUD, search and status tracking over a REST API.",
       "longDescription": "A task management app built with Flutter and Dart on top of a REST API.",
       "highlights": [
@@ -84,27 +132,43 @@
         "Task search",
         "Status tracking: New, In Progress, Completed"
       ],
-      "tags": ["Flutter", "Dart", "REST API"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "REST API"
+      ],
       "repo": "https://github.com/RahatAlamgir/task_manager",
       "youtube": ""
     },
     {
       "title": "2D Action Platformer",
       "kind": "Godot · 2D prototype",
-      "categories": ["Game Dev"],
+      "categories": [
+        "Game Dev"
+      ],
       "image": "assets/projects/2dActionPlatform.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Fast, responsive movement and combat in a Metroidvania-style platformer.",
       "longDescription": "A fast-paced 2D action platformer prototype made with Godot, focused on tight, responsive movement.",
       "highlights": [],
-      "tags": ["Godot", "GDScript", "2D"],
+      "tags": [
+        "Godot",
+        "GDScript",
+        "2D"
+      ],
       "repo": "https://github.com/RahatAlamgir/action-platformer",
       "youtube": "https://youtu.be/28O3mSs0PSc"
     },
     {
       "title": "Expense Tracker",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/ExpenseTracker.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "A personal finance app built with Flutter for recording daily income and expenses.",
       "longDescription": "A personal finance app built with Flutter for recording daily income and expenses.",
       "highlights": [
@@ -112,30 +176,47 @@
         "Filter expense/income ",
         "Light and dark theme switch"
       ],
-      "tags": ["Flutter", "Dart", "sqflite", "Layer architecture"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "sqflite",
+        "Layer architecture"
+      ],
       "repo": "https://github.com/RahatAlamgir/personal_expense_tracker_app",
       "youtube": ""
     },
     {
       "title": "Calorie Tracker",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/calorieTracker.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "A simple Flutter app to log what you eat each day and see how many calories you have left against your daily goal.",
       "longDescription": "A simple Flutter app to log what you eat each day and see how many calories you have left against your daily goal.",
       "highlights": [
         "Add, edit and delete record",
         "Track total calories eaten, the goal, and calories remaining"
       ],
-      "tags": ["Flutter", "Dart", "Layer architecture"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "Layer architecture"
+      ],
       "repo": "https://github.com/RahatAlamgir/calorie_tracking_app.git",
       "youtube": ""
     },
     {
       "title": "Contact Manager",
       "kind": "Flutter · Mobile",
-      "categories": ["Mobile"],
+      "categories": [
+        "Mobile"
+      ],
       "image": "assets/projects/ContactManagementApp.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Offline contact book with full CRUD, search, favourites and light/dark themes.",
       "longDescription": "A Flutter contact management app built on a local SQLite database.",
       "highlights": [
@@ -143,39 +224,64 @@
         "Search and favourite contacts",
         "Light and dark theme switch"
       ],
-      "tags": ["Flutter", "Dart", "sqflite"],
+      "tags": [
+        "Flutter",
+        "Dart",
+        "sqflite"
+      ],
       "repo": "https://github.com/RahatAlamgir/contact_management_app",
       "youtube": ""
     },
     {
       "title": "RideSchedule",
       "kind": "Django · Web",
-      "categories": ["Web"],
+      "categories": [
+        "Web"
+      ],
       "image": "assets/projects/rideSchedule.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "Ride scheduling back end built on Django’s MVC structure.",
       "longDescription": "A Python/Django back-end application developed with Django's MVC structure and an SQLite database.",
       "highlights": [],
-      "tags": ["Python", "Django", "SQLite"],
+      "tags": [
+        "Python",
+        "Django",
+        "SQLite"
+      ],
       "repo": "https://github.com/RahatAlamgir/RideSchedule",
       "youtube": ""
     },
     {
       "title": "Pac-Man",
       "kind": "C++ · OpenGL",
-      "categories": ["Game Dev", "C++"],
+      "categories": [
+        "Game Dev",
+        "C++"
+      ],
       "image": "assets/projects/pacman.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "The arcade classic rebuilt from scratch with OpenGL.",
       "longDescription": "A Pac-Man game written in C++ with OpenGL.",
       "highlights": [],
-      "tags": ["C++", "OpenGL", "Arcade"],
+      "tags": [
+        "C++",
+        "OpenGL",
+        "Arcade"
+      ],
       "repo": "https://github.com/RahatAlamgir/Pac-man",
       "youtube": ""
     },
     {
       "title": "Mini C-to-Assembly Compiler",
       "kind": "Python · Compiler",
-      "categories": ["Other"],
+      "categories": [
+        "Other"
+      ],
       "image": "",
+      "icon": "",
+      "screenshots": [],
       "codePreview": [
         "// mini_compiler.py",
         "int x = 4 * (y + 2);",
@@ -186,19 +292,30 @@
       "description": "Parses a C-like language with arithmetic and control flow and emits assembly.",
       "longDescription": "A mini compiler written in Python that parses a custom C-like syntax, supporting arithmetic and control structures, and emits assembly instructions.",
       "highlights": [],
-      "tags": ["Python", "Compilers", "Assembly"],
+      "tags": [
+        "Python",
+        "Compilers",
+        "Assembly"
+      ],
       "repo": "https://github.com/RahatAlamgir/Mini-Compiler",
       "youtube": ""
     },
     {
       "title": "Analog Clock",
       "kind": "C++ · OpenGL",
-      "categories": ["C++"],
+      "categories": [
+        "C++"
+      ],
       "image": "assets/projects/analogClock.webp",
+      "icon": "",
+      "screenshots": [],
       "description": "A real-time analog clock rendered with OpenGL primitives.",
       "longDescription": "An analog clock built with C++ and OpenGL.",
       "highlights": [],
-      "tags": ["C++", "OpenGL"],
+      "tags": [
+        "C++",
+        "OpenGL"
+      ],
       "repo": "https://github.com/RahatAlamgir/AnalogClock",
       "youtube": ""
     }

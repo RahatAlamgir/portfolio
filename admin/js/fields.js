@@ -30,7 +30,8 @@ export function arrayEditor(arr, label, sig, path, doc, isRoot = false) {
   const allPrimitive = arr.every((v) => !isObject(v) && !Array.isArray(v));
   const makeNew = () => {
     const template = doc.templates.get(sig);
-    return template === undefined ? "" : structuredClone(template);
+    if (template !== undefined) return structuredClone(template);
+    return sig.endsWith(".screenshots") ? { image: "" } : ""; // a project with no screenshots yet
   };
 
   const add = el("button", { className: "btn small", type: "button", text: "+ Add", onclick: () => {

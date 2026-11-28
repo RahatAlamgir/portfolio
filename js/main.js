@@ -15,6 +15,7 @@ import { renderHero } from "./sections/hero.js";
 import { renderStats } from "./sections/stats.js";
 import { renderLearning } from "./sections/learning.js";
 import { renderProjects } from "./sections/projects.js";
+import { renderAiProjects } from "./sections/ai-projects.js";
 import { renderGithub } from "./sections/github.js";
 import { renderVideos } from "./sections/videos.js";
 import { renderServices } from "./sections/services.js";
@@ -45,6 +46,7 @@ async function start() {
   renderHero($("#top"), content);
   renderStats($("#stats"), content);
   renderProjects($("#work"), content, openDialog);
+  renderAiProjects($("#ai-work"), content, openDialog);
   renderVideos($("#videos"), content);
   renderServices($("#services"), content);
   renderSkills($("#skills"), content);

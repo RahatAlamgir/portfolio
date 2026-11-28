@@ -1,0 +1,169 @@
+{
+  "items": [
+    {
+      "title": "Flash Editor",
+      "kind": "Rust · Windows desktop app",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "assets/projects/flashEditor.webp",
+      "screenshots": [
+        {
+          "image": "assets/projects/flashEditor-templates.webp"
+        },
+        {
+          "image": "assets/projects/flashEditor-properties.webp"
+        },
+        {
+          "image": "assets/projects/flashEditor-dialogs.webp"
+        },
+        {
+          "image": "assets/projects/flashEditor-pickers.webp"
+        }
+      ],
+      "icon": "assets/icons/flashEditor.webp",
+      "description": "An offline Photoshop and Canva style editor with layers, charts, presentations and AI tools.",
+      "longDescription": "A picture editor, design tool and presentation maker for Windows, about 60,000 lines of Rust. I defined the features, tested every version and directed the changes; AI coding tools wrote much of the code. Released as v1.0.0 with a 20 MB installer.",
+      "highlights": [
+        "Layers with editable text, shapes, charts and QR codes",
+        "Presentations with PowerPoint export",
+        "Offline AI: remove background, remove an object, upscale a photo (ONNX models)",
+        "Small and quick: about 20 MB, opens fast, uses little memory"
+      ],
+      "tags": [
+        "Rust",
+        "egui",
+        "ONNX",
+        "AI-assisted"
+      ],
+      "repo": "https://github.com/RahatAlamgir/Flash-Editor-Rust",
+      "youtube": ""
+    },
+    {
+      "title": "Flash Video",
+      "kind": "Rust · Tauri · Windows desktop app",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "assets/projects/flashVideo.webp",
+      "screenshots": [],
+      "icon": "assets/icons/flashVideo.webp",
+      "description": "A fast desktop video editor with a multi-track timeline, text, pictures and MP4 / MKV export.",
+      "longDescription": "A desktop video editor for Windows built with Rust, Tauri and TypeScript (version 0.1). I designed the features and tested it; AI coding tools wrote much of the code.",
+      "highlights": [
+        "Media library, preview player and multi-track timeline",
+        "Free clip placement, trimming, splitting, snapping and undo / redo",
+        "Text and pictures with enter and leave animations",
+        "Export to MP4 or MKV through FFmpeg with size, frame rate and quality options"
+      ],
+      "tags": [
+        "Rust",
+        "Tauri",
+        "TypeScript",
+        "FFmpeg",
+        "AI-assisted"
+      ],
+      "repo": "https://github.com/RahatAlamgir/Flash-Video",
+      "youtube": ""
+    },
+    {
+      "title": "Lost Forest",
+      "kind": "Python · pygame · 2D platformer",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "assets/projects/lostForest.webp",
+      "screenshots": [
+        {
+          "image": "assets/projects/lostForest-forest-edge.webp"
+        },
+        {
+          "image": "assets/projects/lostForest-mossy-hollow.webp"
+        },
+        {
+          "image": "assets/projects/lostForest-bee-grove.webp"
+        },
+        {
+          "image": "assets/projects/lostForest-autumn-ridge.webp"
+        },
+        {
+          "image": "assets/projects/lostForest-heart-of-the-forest.webp"
+        },
+        {
+          "image": "assets/projects/lostForest-endless-run.webp"
+        }
+      ],
+      "icon": "",
+      "description": "A pixel-art action platformer with five levels, an endless mode and gamepad support.",
+      "longDescription": "A 2D pixel-art action platformer in Python and pygame, about 6,700 lines. I designed the game and tested it; AI coding tools wrote much of the code. Packaged as a Windows .exe.",
+      "highlights": [
+        "Five hand-built levels plus an endless mode that generates the forest as you run",
+        "Double jump, dash and sword combos",
+        "Keyboard, mouse and gamepad controls",
+        "Saved best score and a Windows .exe build"
+      ],
+      "tags": [
+        "Python",
+        "pygame",
+        "AI-assisted"
+      ],
+      "repo": "https://github.com/RahatAlamgir/Lost-Forest",
+      "youtube": ""
+    },
+    {
+      "title": "Python Mini Games",
+      "kind": "Python · pygame · Game collection",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "assets/projects/pythonMiniGames.webp",
+      "screenshots": [],
+      "icon": "",
+      "description": "Python versions of classic games: Chess, Tetris, Snake, Pac-Man, Dino Run and more.",
+      "longDescription": "A collection of classic games rebuilt in Python with pygame. These are the AI-assisted Python versions; the C++ Pac-Man and Bounce Ball in Selected work are separate, hand-written projects.",
+      "highlights": [
+        "Chess, Tetris, Snake and Pac-Man",
+        "Dino Run, Dx Ball and Cross Road",
+        "Space Taxi Rush and 2D Bounce Ball"
+      ],
+      "tags": [
+        "Python",
+        "pygame",
+        "AI-assisted"
+      ],
+      "repo": "https://github.com/RahatAlamgir/Python-Mini-Games",
+      "youtube": ""
+    },
+    {
+      "title": "Python Utility Tools",
+      "kind": "Python · Desktop tools",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "",
+      "screenshots": [],
+      "icon": "",
+      "codePreview": [
+        "// Python-Mini-Project",
+        "Excel to JSON  Image to PDF",
+        "Image Resizer  Auto Clicker",
+        "Flutter Launchpad"
+      ],
+      "description": "Small desktop helpers for file conversion, images, clicking and Flutter projects.",
+      "longDescription": "A set of small Python tools for everyday jobs, focused on file handling, GUI design and productivity workflows. AI coding tools wrote much of the code.",
+      "highlights": [
+        "Excel to JSON and Image to PDF converters",
+        "Image resizer and converter",
+        "Auto clicker",
+        "Flutter launchpad"
+      ],
+      "tags": [
+        "Python",
+        "GUI",
+        "AI-assisted"
+      ],
+      "repo": "https://github.com/RahatAlamgir/Python-Mini-Project",
+      "youtube": ""
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 
   "nav": [
     { "label": "Work", "href": "#work" },
+    { "label": "AI Work", "href": "#ai-work" },
     { "label": "Videos", "href": "#videos" },
     { "label": "Services", "href": "#services" },
     { "label": "Skills", "href": "#skills" },
@@ -29,13 +30,21 @@
     { "label": "Projects on Portfolio", "countCategories": ["All"] },
     { "label": "Game prototypes", "countCategories": ["Game Dev"] },
     { "label": "Flutter mobile apps", "countCategories": ["Mobile"] },
-    { "label": "Other projects", "excludeCategories": ["Game Dev", "Mobile"] }
+    { "label": "AI-assisted projects", "countAiProjects": true }
   ],
 
   "sections": {
     "work": {
       "eyebrow": "01 — Selected work",
       "title": "Projects I've built"
+    },
+    "aiWork": {
+      "eyebrow": "Built with AI tools",
+      "title": "AI-assisted projects",
+      "note": "I designed, tested and directed these projects. AI coding tools wrote much of the code, so they are shown apart from the work above, which I coded myself.",
+      "visibleCount": 4,
+      "showMore": "Show {count} more",
+      "showLess": "Show less"
     },
     "github": {
       "label": "GitHub activity",
@@ -114,6 +123,8 @@
     "detailsLabel": "Details: {title}",
     "screenshotAlt": "Screenshot of {title}",
     "dialogClose": "Close project details",
+    "dialogScreenshots": "Screenshots",
+    "dialogScreenshotN": "Show screenshot {n}",
     "dialogPrev": "Previous project",
     "dialogNext": "Next project",
     "backToTopLabel": "Back to top",

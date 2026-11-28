@@ -97,3 +97,19 @@
 
 .empty-state { grid-column: 1 / -1; padding: 48px; text-align: center; color: var(--muted); }
 
+
+/* Optional app icon: a badge in the bottom-left corner of the card picture */
+.card-media img.card-icon {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.card:hover .card-media img.card-icon { transform: none; }

@@ -15,7 +15,8 @@ admin/                      Private editor at /admin/ (needs a GitHub token with
 data/
   site.json                Page title, nav, section headings, stats, button/label text
   profile.json             Name, hero text, photo, email, phone, CV, social links
-  projects.json            Filters, page size, every project
+  projects.json            Filters, page size, every project (each may have an icon and a screenshots list)
+  ai-projects.json         AI-assisted projects (shown in their own "Built with AI tools" section)
   services.json            "What I do" cards
   skills.json              Languages + skill groups
   education.json           Education list
@@ -28,7 +29,7 @@ css/
   base/                    tokens (colours, themes, fonts), reset, layout helpers,
                            motion (animations) and cursor (custom cursor)
   components/              buttons, tags, header, cards, dialog, toast, footer, back-to-top
-  sections/                hero, stats, learning, projects, videos, services, skills, education, contact
+  sections/                hero, stats, learning, projects, ai-projects, videos, services, skills, education, contact
   responsive.css           Breakpoints + reduced motion
 js/
   main.js                  Loads the JSON, then renders each part
@@ -36,7 +37,7 @@ js/
   core/                    dom helpers, JSON loader, load-error fallback, motion entry point
   motion/                  one file per effect: reveal, glitch, typed text, cursor glow,
                            custom cursor, card tilt, count-up, nav underline, dialog close, secret mini-game...
-  components/              header, theme toggle, mobile menu, active nav, dialog, media, pagination, toast, footer, back-to-top
+  components/              header, theme toggle, mobile menu, active nav, dialog, media, project-card, pagination, toast, footer, back-to-top
   sections/                one renderer per section
 ```
 

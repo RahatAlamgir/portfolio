@@ -26,3 +26,7 @@ export function projectMedia(project, ui, { eager = false, decorative = false } 
 export function tagList(tags = []) {
   return el("div", { className: "tags" }, tags.map((t) => el("span", { className: "tag", text: t })));
 }
+
+/** Cover image first, then the extra screenshots (project.screenshots: [{ image }]). */
+export const galleryImages = (project) =>
+  [project.image, ...(project.screenshots || []).map((s) => s.image)].filter(Boolean);

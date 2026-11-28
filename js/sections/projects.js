@@ -1,8 +1,8 @@
 /* Selected work: filters, project cards, pagination. */
 
-import { el, icon, externalLink, fmt, sectionHeading } from "../core/dom.js";
+import { el, sectionHeading } from "../core/dom.js";
 import { countProjects } from "../core/data.js";
-import { projectMedia, tagList } from "../components/media.js";
+import { projectCard } from "../components/project-card.js";
 import { createPager } from "../components/pagination.js";
 import { motionOn, playSlide, clearSlide, decodeImages, setMoving } from "../core/slide.js";
 
@@ -51,31 +51,7 @@ export function renderProjects(mount, { site, projects }, openDialog) {
     sliding = false;
   });
 
-  function card(project) {
-    return el("article", {
-      className: "card is-clickable",
-      // The whole card opens the details; links and buttons inside keep their own action.
-      onclick: (e) => { if (!e.target.closest("a, button")) openDialog(project, state.list); }
-    }, [
-      el("div", { className: "card-media" }, [projectMedia(project, ui)]),
-      el("div", { className: "card-body" }, [
-        el("p", { className: "card-kind", text: project.kind }),
-        el("h3", { className: "card-title", text: project.title }),
-        el("p", { className: "card-desc", text: project.description }),
-        tagList(project.tags),
-        el("div", { className: "card-links" }, [
-          externalLink(project.repo, null, [icon("code"), ui.sourceCode]),
-          project.youtube ? externalLink(project.youtube, null, [icon("youtube"), ui.watchDemo]) : null,
-          el("button", {
-            type: "button",
-            className: "details-btn",
-            "aria-label": fmt(ui.detailsLabel, { title: project.title }),
-            onclick: () => openDialog(project, state.list)
-          }, [ui.details, icon("arrow-up-right")])
-        ])
-      ])
-    ]);
-  }
+  const card = (project) => projectCard(project, ui, () => openDialog(project, state.list));
 
   function renderFilters() {
     filtersEl.replaceChildren(...projects.filters.map((name) =>

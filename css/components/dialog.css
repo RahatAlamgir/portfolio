@@ -97,3 +97,45 @@
    so the layout does not shift sideways when the page scrollbar disappears). */
 html:has(.project-dialog[open]) { overflow: hidden; }
 .project-dialog { overscroll-behavior: contain; }
+
+/* Optional project icon (project.icon) beside the title */
+.dialog-head { display: flex; align-items: center; gap: 16px; }
+.dialog-head > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dialog-icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+  border-radius: 16px;
+  object-fit: contain;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+}
+
+/* Screenshot strip under the picture (only when a project has more than one image) */
+.dialog-thumbs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.dialog-thumbs[hidden] { display: none; }
+.dialog-thumb {
+  flex: none;
+  padding: 0;
+  width: 96px;
+  height: 60px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+.dialog-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dialog-thumb:hover { opacity: 1; }
+.dialog-thumb[aria-pressed="true"] { opacity: 1; border-color: var(--accent); }

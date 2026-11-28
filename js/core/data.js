@@ -4,6 +4,7 @@ const FILES = {
   site: "data/site.json",
   profile: "data/profile.json",
   projects: "data/projects.json",
+  aiProjects: "data/ai-projects.json",
   services: "data/services.json",
   skills: "data/skills.json",
   education: "data/education.json",

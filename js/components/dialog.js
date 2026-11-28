@@ -1,7 +1,7 @@
 /* Project details dialog (native <dialog>). */
 
-import { el, icon, externalLink } from "../core/dom.js";
-import { projectMedia, tagList } from "./media.js";
+import { el, icon, externalLink, fmt } from "../core/dom.js";
+import { projectMedia, tagList, galleryImages } from "./media.js";
 import { motionOn, playSlide, clearSlide, decodeImages, setMoving } from "../core/slide.js";
 
 export function createProjectDialog(dialog, ui) {
@@ -29,7 +29,7 @@ export function createProjectDialog(dialog, ui) {
     sliding = true;
     dialog.style.overflowX = "hidden"; // no horizontal scrollbar while content is off to the side
     dialog.style.pointerEvents = "none";
-    const moving = () => [media.firstElementChild, body];
+    const moving = () => [media.firstElementChild, strip, body];
 
     setMoving(moving(), true);
     await playSlide(moving(), 0, -delta * SLIDE_PX, 180);
@@ -62,9 +62,10 @@ export function createProjectDialog(dialog, ui) {
   const counter = el("span", { className: "dialog-counter label", "aria-live": "polite" });
 
   const media = el("div", { className: "dialog-media" });
+  const strip = el("div", { className: "dialog-thumbs", role: "group", "aria-label": ui.dialogScreenshots, hidden: true });
   const body = el("div", { className: "dialog-body" });
   dialog.setAttribute("aria-labelledby", "dialog-title");
-  dialog.replaceChildren(media, body);
+  dialog.replaceChildren(media, strip, body);
 
   // Clicking the dimmed backdrop (outside the box) closes the dialog
   dialog.addEventListener("click", (e) => {
@@ -82,17 +83,40 @@ export function createProjectDialog(dialog, ui) {
   function show(project) {
     const multiple = list.length > 1;
     counter.textContent = `${index + 1} / ${list.length}`;
+    const images = galleryImages(project);
+    const mainImage = projectMedia({ ...project, image: images[0] || "" }, ui, { eager: true });
     media.replaceChildren(
-      projectMedia(project, ui, { eager: true }),
+      mainImage,
       closeButton,
       ...(multiple ? [prevButton, nextButton, counter] : [])
     );
     dialog.scrollTop = 0; // new project: start from the top
 
+    // Several screenshots: a strip of thumbnails under the picture swaps the big image
+    strip.hidden = images.length < 2;
+    strip.replaceChildren(...(images.length < 2 ? [] : images.map((src, i) => {
+      const thumb = el("button", {
+        type: "button",
+        className: "dialog-thumb",
+        "aria-label": fmt(ui.dialogScreenshotN, { n: i + 1 }),
+        "aria-pressed": String(i === 0),
+        onclick: () => {
+          if (mainImage.tagName === "IMG") mainImage.src = src;
+          strip.querySelectorAll(".dialog-thumb").forEach((b) => b.setAttribute("aria-pressed", String(b === thumb)));
+        }
+      }, [el("img", { src, alt: "", width: 96, height: 60, loading: "lazy", decoding: "async" })]);
+      return thumb;
+    })));
+
     const highlights = project.highlights || [];
     body.replaceChildren(
-      el("p", { className: "card-kind", text: project.kind }),
-      el("h2", { id: "dialog-title", text: project.title }),
+      el("div", { className: "dialog-head" }, [
+        project.icon ? el("img", { className: "dialog-icon", src: project.icon, alt: "", width: 64, height: 64 }) : null,
+        el("div", {}, [
+          el("p", { className: "card-kind", text: project.kind }),
+          el("h2", { id: "dialog-title", text: project.title })
+        ])
+      ]),
       el("p", { className: "dialog-desc", text: project.longDescription || project.description }),
       el("div", { className: "dialog-columns" }, [
         highlights.length

@@ -6,6 +6,7 @@ export const DEFAULT_BRANCH = "master";
 export const FILES = [
   { path: "data/profile.json", label: "Profile & hero" },
   { path: "data/projects.json", label: "Projects" },
+  { path: "data/ai-projects.json", label: "AI-assisted projects" },
   { path: "data/skills.json", label: "Skills" },
   { path: "data/learning.json", label: "Currently learning" },
   { path: "data/education.json", label: "Education" },
@@ -17,7 +18,7 @@ export const FILES = [
 export const ASSETS = "assets";
 
 // String fields holding a file path in the repo get an upload button (value = default folder).
-export const FILE_KEYS = { image: "assets/projects", logo: "assets/education", src: "assets", cv: "assets" };
+export const FILE_KEYS = { image: "assets/projects", icon: "assets/icons",logo: "assets/education", src: "assets", cv: "assets" };
 export const MAX_IMAGE_WIDTH = 1200;
 
 export const state = {
