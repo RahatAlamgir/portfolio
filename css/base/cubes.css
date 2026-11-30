@@ -1,4 +1,5 @@
-/* Floating pixel cubes in the page background (created by js/motion/floating-cubes.js). */
+/* Floating cubes in the page background (created by js/motion/floating-cubes.js).
+   They come out of the machine and the well in the footer world and rise through the page. */
 
 .cube-layer {
   position: fixed;
@@ -10,17 +11,17 @@
 
 /* How strong the cubes look: the share of the real colour mixed into the page background.
    The colours are solid (not see-through), so overlapping cubes do not add up and look brighter. */
-.cube-layer { --cube-strength: 32%; }
+.cube-layer { --cube-strength: 34%; }
 
 /* Position and size are set every frame by the script (transform only). */
 .cube {
   position: absolute;
+  left: 0;
   top: 0;
-  width: var(--size, 14px);
-  height: var(--size, 14px);
+  border-radius: calc(var(--size, 14px) * 0.22); /* slightly round, like the cube in the footer; the teal side follows the corners */
   /* light top face, teal side: the same look as the cubes in the logo */
   background: color-mix(in srgb, var(--text) var(--cube-strength), var(--bg));
   box-shadow: calc(var(--size, 14px) * 0.25) calc(var(--size, 14px) * 0.25) 0 0 color-mix(in srgb, var(--accent) var(--cube-strength), var(--bg));
-  transform: scale(0);
+  transform: translate3d(0, 0, 0) scale(0);
   will-change: transform;
 }

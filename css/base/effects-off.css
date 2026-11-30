@@ -26,3 +26,9 @@
 /* dialogAnimations */
 .no-fx-dialog-animations .project-dialog[open],
 .no-fx-dialog-animations .project-dialog[open]::backdrop { animation: none; }
+
+/* Phones: the popup opens without its animation too */
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  .project-dialog[open],
+  .project-dialog[open]::backdrop { animation: none; }
+}

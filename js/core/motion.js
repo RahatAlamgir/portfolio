@@ -12,6 +12,9 @@ import { setupTyped } from "../motion/typed.js";
 import { setupDialogClose } from "../motion/dialog-close.js";
 import { setupThemeFade } from "../motion/theme-fade.js";
 import { setupFloatingCubes } from "../motion/floating-cubes.js";
+import { setupLivingCube } from "../motion/living-cube.js";
+import { setupWorldToys } from "../motion/world-toys.js";
+import { isPhone } from "./device.js";
 
 // Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -27,12 +30,20 @@ export function applyEffectFlags(effects = {}) {
 // Cursor and click effects only exist for a mouse or trackpad. On phones and tablets they are not even downloaded.
 const hasHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+// Phones (and touch-first devices) get no effects at all: no animations, no floating cubes, no footer scene
+// (it is hidden in footer-world.css).
+
 export function initMotion(site) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.documentElement.classList.add("motion");
 
   const fx = site.effects || {};
   const on = (name) => fx[name] !== false;
+
+  if (isPhone()) {
+    if (on("secretGame")) setupSecretGame(site.ui.game); // the hidden mini-game is not an effect: it stays (5 taps on the logo)
+    return;
+  }
+  document.documentElement.classList.add("motion");
 
   if (hasHover()) {
     if (on("cursorGlow")) import("../motion/cursor-glow.js").then((m) => m.setupCursorGlow());
@@ -51,4 +62,6 @@ export function initMotion(site) {
   if (on("dialogAnimations")) setupDialogClose();
   if (on("themeFade")) setupThemeFade();
   if (on("floatingCubes")) setupFloatingCubes();
+  if (on("livingCube")) setupLivingCube();
+  if (on("worldToys")) setupWorldToys();
 }

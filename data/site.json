@@ -42,6 +42,8 @@
     "themeFade": true,
     "backgroundDots": true,
     "floatingCubes": true,
+    "livingCube": true,
+    "worldToys": true,
     "cursorGlow": true,
     "customCursor": true,
     "clickPixels": true,
@@ -112,7 +114,27 @@
 
   "footer": {
     "copyright": "© {year} {name}",
-    "backToTop": "Back to top ↑"
+    "backToTop": "Back to top ↑",
+    "cubeLabel": "Poke the cube",
+    "machineLabel": "Make some cubes",
+    "wellLabel": "Make a splash",
+    "signLabel": "Read the sign",
+    "ballLabel": "Play with the ball",
+    "cubeComments": {
+      "bounce": ["Wheee!", "Boing boing!", "Higher!", "I can fly!"],
+      "stun": ["Ouch...", "Everything is spinning.", "That hurt a little.", "I need a minute."],
+      "grab": ["Whoa!", "Put me down!", "Hey!", "Where are we going?"],
+      "climb": ["Made it!", "The view is nice up here.", "Up we go."],
+      "kick": ["Goal!", "Nice kick.", "Mine!"],
+      "idle": ["Nice day for a walk.", "I wonder what is on the other side.", "Have you seen my well?", "Click the machine. I dare you.", "La la la."]
+    },
+    "signTexts": [
+      "Hi! Welcome to my little world.",
+      "The machine and the well make the floating cubes. Click them!",
+      "Pick up the cube and drop it. Not from too high, though.",
+      "The ball can be thrown. The cube likes to kick it.",
+      "Thanks for scrolling all the way down!"
+    ]
   },
 
   "ui": {
