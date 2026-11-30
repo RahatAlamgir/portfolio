@@ -1,13 +1,20 @@
-/* A red UFO visits the screen every 20 to 30 seconds. If it can see the living cube in the footer it flies over,
-   aims, shoots it (the cube is stunned) and leaves. If the cube is not on screen, it just flies across and goes.
+/* A UFO visits the screen every 20 to 30 seconds. There are two kinds:
+   - the BLUE one only stuns a cube
+   - the RED one kills a cube, so it only comes when there are two cubes or more (the last cube is never killed)
+   The chance of the red one grows with the number of cubes: see RED_CHANCE_BY_CUBES.
+   If it can see a cube in the footer it flies over, aims, shoots it and leaves. If no cube is on screen, it just flies
+   across and goes.
 
    You can grab the UFO with the mouse and throw it. Let it go gently and its engines catch it; fling it hard
-   into the edge of the screen (or drop it from high up) and it breaks, and that opens the hidden mini-game.
+   into the edge of the screen (or drop it from high up) and it breaks. Breaking the RED one opens the hidden mini-game.
    Skipped for reduced-motion visitors and on phones (see motion.js). */
 
 import { openMiniGame } from "./mini-game.js";
 import { GROUND } from "../components/footer-world.js";
+import { sfx } from "./world-sound.js";
 
+// The chance a visit is the red UFO, by how many cubes there are: 1 cube 0%, 2 cubes 40%, 3 cubes 60%, 4 cubes 80%, 5 cubes 100% (the rest is blue)
+const RED_CHANCE_BY_CUBES = [0, 0, 0.4, 0.6, 0.8, 1];
 const MIN_WAIT = 20000; // ms between visits
 const MAX_WAIT = 30000;
 const SIZE_W = 56;      // px, the UFO
@@ -36,22 +43,24 @@ export function setupUfo(gameText) {
 
   const world = document.querySelector(".pet-world");
   const stage = world?.querySelector(".pet-stage");
-  const pet = world?.querySelector(".pet");
-  const cube = pet?.querySelector(".pet-cube");
 
-  // Where the cube is on screen, or null when it cannot be seen (footer off screen, hidden, or being held)
-  function cubeTarget() {
-    if (!cube || !world || world.getClientRects().length === 0) return null;
-    const r = cube.getBoundingClientRect();
-    if (r.width === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
-    const api = stage?.cubeApi;
-    if (!api || api.busy()) return null; // being held or already stunned: leave it alone
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top };
+  // A cube on screen that it can go after, or null when there is none (footer off screen, or every cube is being held,
+  // stunned or swimming). `prefer` is the cube it is already after: it keeps that one while it can.
+  function cubeTarget(prefer = null) {
+    if (!world || world.getClientRects().length === 0) return null;
+    const options = [];
+    for (const handle of stage?.cubes ?? []) {
+      if (handle.busy()) continue;
+      const r = handle.cube.getBoundingClientRect();
+      if (r.width === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      options.push({ handle, x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top });
+    }
+    return options.find((o) => o.handle === prefer) || options[Math.floor(Math.random() * options.length)] || null;
   }
 
-  function buildUfo() {
+  function buildUfo(kind) {
     const ufo = document.createElement("div");
-    ufo.className = "ufo";
+    ufo.className = `ufo ufo-${kind}`;
     for (const cls of ["ufo-dome", "ufo-body", "ufo-emitter"]) {
       const part = document.createElement("span");
       part.className = cls;
@@ -73,19 +82,20 @@ export function setupUfo(gameText) {
     return node;
   };
 
-  function shoot(from, to) {
+  function shoot(from, to, kind) {
+    sfx("zap");
     // The laser: a red bar from the UFO's emitter to the cube
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const bolt = document.createElement("div");
-    bolt.className = "ufo-laser";
+    bolt.className = `ufo-laser ufo-laser-${kind}`;
     bolt.style.cssText = `left:${from.x}px;top:${from.y - 2}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
     layer.append(bolt);
     setTimeout(() => bolt.remove(), LASER_SECONDS * 1000);
 
     // A few red pixels where it hits
     for (let i = 0; i < 9; i += 1) {
-      const spark = pixel(to.x, to.y, 3 + Math.round(Math.random() * 3));
+      const spark = pixel(to.x, to.y, 3 + Math.round(Math.random() * 3), kind === "blue" ? "#60a5fa" : "");
       const angle = rand(0, Math.PI * 2);
       const distance = rand(16, 42);
       const anim = spark.animate(
@@ -98,7 +108,7 @@ export function setupUfo(gameText) {
   }
 
   // The UFO breaks: a flash and a shower of red pieces. Then the hidden mini-game opens.
-  function explode(cx, cy) {
+  function explode(cx, cy, kind) {
     const flash = document.createElement("div");
     flash.className = "ufo-flash";
     flash.style.cssText = `left:${cx}px;top:${cy}px`;
@@ -106,7 +116,7 @@ export function setupUfo(gameText) {
     flash.animate([{ transform: "translate(-50%, -50%) scale(0.2)", opacity: 0.9 }, { transform: "translate(-50%, -50%) scale(2.4)", opacity: 0 }], { duration: 420, easing: "ease-out" });
     setTimeout(() => flash.remove(), 500);
 
-    const colors = ["#ef4444", "#b91c1c", "#fecaca", "#fde047", "#ef4444"];
+    const colors = kind === "blue" ? ["#3b82f6", "#1d4ed8", "#dbeafe", "#fde047", "#3b82f6"] : ["#ef4444", "#b91c1c", "#fecaca", "#fde047", "#ef4444"];
     for (let i = 0; i < 22; i += 1) {
       const piece = pixel(cx, cy, 4 + Math.round(Math.random() * 6), colors[i % colors.length]);
       const angle = rand(0, Math.PI * 2);
@@ -134,9 +144,10 @@ export function setupUfo(gameText) {
     return r.bottom > 40 && r.top < innerHeight - 40;
   };
 
-  function visit() {
+  function visit(kind) {
     return new Promise((resolve) => {
-      const ufo = buildUfo();
+      const ufo = buildUfo(kind);
+      sfx("ufoHum");
       const target = cubeTarget();
       const fromLeft = Math.random() < 0.5;
       let x = fromLeft ? -SIZE_W - 20 : innerWidth + 20;
@@ -153,6 +164,7 @@ export function setupUfo(gameText) {
       let leaveDir = fromLeft ? -1 : 1;
       const crossDir = fromLeft ? 1 : -1;
       let sighted = false;
+      let chosen = target ? target.handle : null; // the cube it is after
       let grab = null;
       let tumbleTime = 0;
       let done = false;
@@ -162,9 +174,12 @@ export function setupUfo(gameText) {
       function breakUfo() {
         if (done) return;
         state = "broken";
-        explode(x + SIZE_W / 2, y + SIZE_H / 2);
-        dispatchEvent(new CustomEvent("ufo-broken")); // the cube has something to say about it
-        setTimeout(() => { if (!document.querySelector(".game-overlay")) openMiniGame(gameText); }, 900);
+        sfx("boom");
+        explode(x + SIZE_W / 2, y + SIZE_H / 2, kind);
+        if (kind === "red") {
+          dispatchEvent(new CustomEvent("ufo-broken")); // the cubes have something to say about it
+          setTimeout(() => { if (!document.querySelector(".game-overlay")) openMiniGame(gameText); }, 900); // only the red one opens the game
+        }
         finish();
       }
 
@@ -174,6 +189,7 @@ export function setupUfo(gameText) {
         e.preventDefault();
         grab = { id: e.pointerId, offX: e.clientX - x, offY: e.clientY - y, samples: [] };
         state = "held";
+        sfx("pickup");
         ufo.classList.remove("is-charging");
         ufo.classList.add("is-held");
         try { ufo.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
@@ -213,7 +229,8 @@ export function setupUfo(gameText) {
         if (state !== "held") age += dt;
         if (age > 40) return finish(); // safety net
 
-        const cubeNow = state === "cross" || state === "leave" || state === "held" || state === "tumble" ? null : cubeTarget();
+        const cubeNow = state === "cross" || state === "leave" || state === "held" || state === "tumble" ? null : cubeTarget(chosen);
+        if (cubeNow) chosen = cubeNow.handle;
         // Scrolled back up to the hero while it is flying: it leaves at once (a UFO you are holding stays in your hand)
         if ((state === "chase" || state === "aim" || state === "cross") && heroOnScreen()) {
           state = "leave";
@@ -291,16 +308,21 @@ export function setupUfo(gameText) {
             vx = dist > 0.5 ? (dx / dist) * SPEED : 0;
             if (!sighted) {
               sighted = true;
-              dispatchEvent(new CustomEvent("ufo-sighted")); // the cube notices it
+              dispatchEvent(new CustomEvent("ufo-sighted", { detail: { pet: cubeNow.handle.pet, kind } })); // the cube it is after notices it
             }
-            if (state === "chase" && dist < 18) { state = "aim"; aim = 0; ufo.classList.add("is-charging"); }
+            if (state === "chase" && dist < 18) {
+              state = "aim"; aim = 0; ufo.classList.add("is-charging"); sfx("ufoBeep");
+              dispatchEvent(new CustomEvent("ufo-aim", { detail: { target: cubeNow.handle, kind } })); // the green cube may put up a shield
+            }
             else if (state === "aim") {
               aim += dt;
               if (aim >= AIM_SECONDS && !fired) {
                 fired = true;
                 const from = { x: x + SIZE_W / 2, y: y + SIZE_H - 4 };
-                shoot(from, cubeNow);
-                stage.cubeApi.hit(Math.sign(cubeNow.x - from.x) || 1);
+                shoot(from, cubeNow, kind);
+                const direction = Math.sign(cubeNow.x - from.x) || 1;
+                // A shield takes the shot. Otherwise: red kills (if it can: there must be another cube left); blue, or a red one that cannot, only stuns
+                if (!cubeNow.handle.absorb() && !(kind === "red" && cubeNow.handle.kill(direction))) cubeNow.handle.hit(direction, kind === "red" ? "red" : "blue");
                 ufo.classList.remove("is-charging");
                 state = "leave";
                 leaveDir = -(Math.sign(cubeNow.x - from.x) || (fromLeft ? -1 : 1)); // flies off the way it does not point
@@ -333,7 +355,9 @@ export function setupUfo(gameText) {
       while (heroOnScreen()) await wait(1500); // still reading the hero: wait until they have scrolled on
       if (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) continue;
       visiting = true;
-      try { await visit(); } finally { visiting = false; }
+      const cubes = stage?.cubes?.length ?? 0;
+      const red = cubes >= 2 && Math.random() < (RED_CHANCE_BY_CUBES[cubes] ?? 1); // never red when there is only one cube
+      try { await visit(red ? "red" : "blue"); } finally { visiting = false; }
     }
   })();
 }

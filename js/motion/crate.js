@@ -1,14 +1,17 @@
 /* The wooden box in the footer world.
    - It falls, bounces a little, spins in the air and settles flat on the ground and on the platforms.
+     On the trampoline it bounces high a few times.
    - Drag it and throw it. The living cube pushes it when it walks into it (js/motion/living-cube.js uses
      stage.crateApi / stage.crateState). Dropped in the pond, it floats (and a burning box goes out).
    - It breaks into planks if it lands too hard (a long fall or a hard throw), and a new box drops in a few seconds later.
    - Put it in the campfire and it catches fire; after a few seconds it burns up (a burning box can relight a fire that is out).
+   - The box and the ball push each other: the light ball is knocked away, the heavy box gives a little.
    - A thrown box is a weapon: it stuns the cube it hits, and it knocks the UFO out of the air (hard enough, and the UFO
      breaks: js/motion/ufo.js reads stage.crateState and calls stage.crateApi.bounceOff).
    Only runs while the footer is on screen. */
 
 import { GROUND } from "../components/footer-world.js";
+import { sfx } from "./world-sound.js";
 
 const SIZE = 28;           // px
 const CUBE = 32;           // px, the living cube
@@ -28,10 +31,12 @@ const flatAngle = (deg) => Math.round(deg / 90) * 90; // the nearest way it can 
 export function setupCrate(world, stage, crate) {
   const pondEl = world.querySelector(".pond");
   const fireEl = world.querySelector(".fire");
+  const trampEl = world.querySelector(".trampoline");
   let width = stage.clientWidth;
   let platforms = [];
   let pond = null;
   let fire = null;
+  let tramp = null;
   let x = crate.offsetLeft; // where it starts (the page put it at a % from the left); from now on the script moves it
   const startX = x;
   crate.style.left = "0px";
@@ -42,11 +47,13 @@ export function setupCrate(world, stage, crate) {
   let spin = 0;    // degrees / second
   let floating = false;
   let floatTime = 0;
+  let trampBounces = 0; // bounces in a row on the trampoline
   let burn = 0;    // seconds of burning left (0 = not burning)
   let broken = false;
   let held = false;
   let grab = null;
   let hitCooldown = 0;
+  let prevX = x; // where it was last frame (how fast it is really moving, even when it is pushed or carried)
   let inView = false;
   let frameId = 0;
   let last = 0;
@@ -55,6 +62,7 @@ export function setupCrate(world, stage, crate) {
     width = stage.clientWidth;
     pond = pondEl ? { left: pondEl.offsetLeft, right: pondEl.offsetLeft + pondEl.offsetWidth } : null;
     fire = fireEl ? { left: fireEl.offsetLeft, right: fireEl.offsetLeft + fireEl.offsetWidth } : null;
+    tramp = trampEl ? { left: trampEl.offsetLeft, right: trampEl.offsetLeft + trampEl.offsetWidth } : null;
     platforms = [...world.querySelectorAll(".platform")].map((p) => ({
       left: p.offsetLeft, right: p.offsetLeft + p.offsetWidth, top: Number(p.dataset.top)
     }));
@@ -62,6 +70,7 @@ export function setupCrate(world, stage, crate) {
   };
 
   const overPond = () => pond && x + SIZE / 2 > pond.left + 6 && x + SIZE / 2 < pond.right - 6;
+  const overTramp = () => tramp && x + SIZE / 2 > tramp.left + 4 && x + SIZE / 2 < tramp.right - 4;
   const inFire = () => fire && fireEl && x + SIZE > fire.left + 6 && x < fire.right - 6 && height < 22;
 
   // Pieces of wood (or ash) fly out of the box
@@ -90,6 +99,7 @@ export function setupCrate(world, stage, crate) {
   function breakCrate(ash = false) {
     if (broken) return;
     shatter(ash);
+    sfx("crack");
     broken = true;
     held = false;
     grab = null;
@@ -101,6 +111,7 @@ export function setupCrate(world, stage, crate) {
   // A new box drops in from above, back near where the first one was
   function respawn() {
     broken = false;
+    sfx("pop");
     x = clamp(startX, 0, width - SIZE);
     height = 150;
     vx = vy = spin = rot = 0;
@@ -113,6 +124,7 @@ export function setupCrate(world, stage, crate) {
   function ignite() {
     if (burn > 0) return;
     burn = BURN_SECONDS;
+    sfx("whoosh");
     crate.classList.add("is-burning");
   }
   function extinguish() {
@@ -123,19 +135,50 @@ export function setupCrate(world, stage, crate) {
   // What the box hits while it is flying: the living cube (it is stunned)
   function hitThings() {
     if (hitCooldown > 0) return;
-    const cube = stage.cubeState?.();
-    if (!cube || cube.dragging) return;
-    const overlap = x < cube.x + CUBE && x + SIZE > cube.x && height < cube.height + CUBE && height + SIZE > cube.height;
-    if (!overlap) return;
-    const direction = Math.sign(vx) || (x + SIZE / 2 < cube.x + CUBE / 2 ? 1 : -1);
-    stage.cubeApi?.hit(direction);
-    hitCooldown = 0.8;
-    bounceOffBody(); // the box bounces off whatever it hit
+    for (const other of stage.cubes ?? []) {
+      const cube = other.state();
+      if (cube.dragging) continue;
+      const overlap = x < cube.x + CUBE && x + SIZE > cube.x && height < cube.height + CUBE && height + SIZE > cube.height;
+      if (!overlap) continue;
+      const direction = Math.sign(vx) || (x + SIZE / 2 < cube.x + CUBE / 2 ? 1 : -1);
+      other.hit(direction);
+      hitCooldown = 0.8;
+      sfx("thunk");
+      bounceOffBody(); // the box bounces off whatever it hit
+      return;
+    }
   }
   function bounceOffBody() {
     vx = -vx * 0.35;
     vy = Math.abs(vy) * 0.25 + 120;
     spin = rand(-260, 260);
+  }
+
+  // The ball and the box push each other. The ball is light (mass 1), the box heavy (mass 4); a box you hold does not give way.
+  function collideWithBall(dt) {
+    const ball = stage.ballState?.();
+    if (!ball || broken) return;
+    const size = ball.size;
+    const overlapX = Math.min(ball.x + size, x + SIZE) - Math.max(ball.x, x);
+    const overlapY = Math.min(ball.height + size, height + SIZE) - Math.max(ball.height, height);
+    if (overlapX <= 0 || overlapY <= 0) return;
+    if (overlapX > overlapY) return; // mostly above or below: the ball lands on top of the box in its own code
+    const side = ball.x + size / 2 < x + SIZE / 2 ? -1 : 1; // which side of the box the ball is on
+    const boxSpeed = dt > 0 ? clamp((x - prevX) / dt, -900, 900) : vx;
+    const v1 = ball.vx;
+    const v2 = held || boxSpeed !== 0 ? boxSpeed : vx;
+    const approaching = side < 0 ? v1 > v2 || boxSpeed < 0 : v1 < v2 || boxSpeed > 0;
+    let nextBallV = v1;
+    let nextBoxV = vx;
+    if (approaching) {
+      const m1 = 1;
+      const m2 = held ? 1e6 : 4;
+      nextBallV = (((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2)) * 0.9;
+      nextBoxV = (((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2)) * 0.9;
+      if (Math.sign(nextBallV) !== side) nextBallV = side * Math.max(Math.abs(nextBallV), 70); // it always ends up moving away
+    } else nextBallV = side * Math.max(Math.abs(v1), 40);
+    stage.ballApi.shove(ball.x + side * overlapX, nextBallV, Math.max(ball.vy, 90)); // knocked clear, with a little pop
+    if (!held) { vx = nextBoxV; spin = clamp(spin + side * -40, -480, 480); }
   }
 
   function step(dt) {
@@ -172,8 +215,16 @@ export function setupCrate(world, stage, crate) {
           const impact = -vy;
           height = floor;
           if (floor === 0 && overPond()) { floating = true; floatTime = 0; vy = 0; spin = 0; }
+          else if (floor === 0 && overTramp() && trampBounces < 6) {
+            // The trampoline: a big bounce (never a break), a few times in a row
+            trampBounces += 1;
+            vy = clamp(impact * 1.05 + 80, 420, 760);
+            spin = rand(-1, 1) * 360;
+            sfx("boing");
+            trampEl.animate([{ transform: "scaleY(0.35)" }, { transform: "scaleY(1)" }], { duration: 260, easing: "ease-out" });
+          }
           else if (impact > BREAK_SPEED) breakCrate(burn > 0);
-          else if (impact > 150) { vy = impact * BOUNCE; spin = rand(-1, 1) * Math.min(420, impact * 0.6); } // bounces and tumbles
+          else if (impact > 150) { sfx("knock", impact / 700); vy = impact * BOUNCE; spin = rand(-1, 1) * Math.min(420, impact * 0.6); } // bounces and tumbles
           else {
             vy = 0;
             spin = 0;
@@ -183,6 +234,8 @@ export function setupCrate(world, stage, crate) {
           }
         }
       }
+
+      if (!overTramp()) trampBounces = 0;
 
       // Fire: it catches fire in the campfire, burns for a few seconds and burns up. A burning box relights a fire that went out.
       if (!broken) {
@@ -198,17 +251,22 @@ export function setupCrate(world, stage, crate) {
       }
       if (!broken && Math.hypot(vx, vy) >= HIT_SPEED) hitThings();
     }
+    if (!broken) collideWithBall(dt);
+    prevX = x;
     if (broken) return;
 
-    // While it is held it hangs a little to the side of where it is carried
-    let angle = rot;
+    // While it is held it hangs a little to the side of where it is carried. The angle is kept in `rot`, so when it is
+    // let go it carries on from that angle (it does not jump to another one).
     if (held && grab) {
       const a = grab.samples[0];
       const b = grab.samples[grab.samples.length - 1];
       const speedX = a && b && b.t > a.t ? (b.x - a.x) / ((b.t - a.t) / 1000) : 0;
-      angle = clamp(-speedX * 0.03, -20, 20);
+      rot += (clamp(-speedX * 0.03, -20, 20) - rot) * Math.min(1, 14 * dt);
     }
-    crate.style.transform = `translate3d(${x.toFixed(1)}px, ${(-height).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg)`;
+    // A tilted square is taller than it is wide: lift it so its lowest corner sits on the floor instead of sinking into it
+    const radians = (rot * Math.PI) / 180;
+    const lift = (SIZE / 2) * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians)) - 1);
+    crate.style.transform = `translate3d(${x.toFixed(1)}px, ${(-(height + lift)).toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
   }
 
   function frame(now) {
@@ -264,6 +322,7 @@ export function setupCrate(world, stage, crate) {
       grab.moved = true;
       held = true;
       floating = false;
+      trampBounces = 0;
       vx = vy = spin = 0;
       crate.classList.add("is-held");
       wake();

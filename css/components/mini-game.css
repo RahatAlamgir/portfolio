@@ -7,7 +7,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(5, 6, 7, 0.78);
+  background: rgba(3, 5, 14, 0.82);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   animation: game-in 0.25s ease-out;
@@ -20,11 +20,23 @@
   padding: 16px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.7);
+  background: #080d1c;
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8), 0 0 60px -10px rgba(45, 212, 191, 0.18);
 }
-.game-title { margin: 4px 52px 12px 4px; }
+.game-title { margin: 4px 100px 12px 4px; }
 .game-close { position: absolute; top: 12px; right: 12px; }
+.game-mute { position: absolute; top: 12px; right: 60px; font-size: 18px; line-height: 1; }
+.game-mute[aria-pressed="true"] { opacity: 0.5; }
+.game-mute[aria-pressed="true"]::after { /* a line through the note when the sound is off */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 22px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
 .game-canvas {
   display: block;
   width: 100%;
@@ -32,7 +44,7 @@
   max-height: calc(100dvh - 190px);
   margin-inline: auto;
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border: 1px solid rgba(45, 212, 191, 0.25);
   touch-action: none; /* taps flap instead of scrolling or zooming */
   cursor: pointer;
 }

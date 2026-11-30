@@ -615,6 +615,83 @@
 }
 .crate-piece { position: absolute; z-index: 5; pointer-events: none; }
 
+/* The speaker button for the footer world's sound (js/motion/world-sound.js): sound is off until it is switched on.
+   It is a clear pill with a word on it, so nobody has to guess what it does. */
+.world-sound {
+  position: absolute;
+  top: 6px;
+  left: max(12px, 2%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: rgba(8, 13, 28, 0.88);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0 18px -4px rgba(45, 212, 191, 0.7);
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.world-sound:hover { transform: translateY(-1px); background: rgba(45, 212, 191, 0.16); }
+.world-sound:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.world-sound .ws-icon { font-size: 18px; line-height: 1; }
+.world-sound[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.world-sound[aria-pressed="true"]:hover { background: var(--accent); }
+.motion .world-sound[aria-pressed="false"] { animation: ws-pulse 2.6s ease-in-out infinite; }
+@keyframes ws-pulse { 50% { box-shadow: 0 0 26px 0 rgba(45, 212, 191, 0.95); } }
+
+/* The cubes that arrive later: each colour is a character (white is the first, plain one; see PERSONALITY in living-cube.js) */
+.pet.pet-teal .pet-cube { background: #2dd4bf; box-shadow: 0 0 14px rgba(45, 212, 191, 0.55); animation: cube-glitch 3.4s steps(1) infinite; }
+.pet.pet-red .pet-cube { background: #f87171; box-shadow: 0 0 14px rgba(248, 113, 113, 0.5); }
+.pet.pet-yellow .pet-cube { background: #fde047; box-shadow: 0 0 14px rgba(250, 204, 21, 0.5); }
+.pet.pet-purple .pet-cube { background: #a78bfa; box-shadow: 0 0 14px rgba(167, 139, 250, 0.5); }
+.pet.pet-green .pet-cube { background: #4ade80; box-shadow: 0 0 14px rgba(74, 222, 128, 0.5); }
+
+/* The teal cube glitches now and then, and a lot while it teleports */
+@keyframes cube-glitch {
+  0%, 84%, 100% { transform: none; filter: none; clip-path: none; }
+  85% { transform: translate(-2px, 1px) skewX(8deg); filter: drop-shadow(3px 0 #f43f5e) drop-shadow(-3px 0 #38bdf8); }
+  87% { transform: translate(2px, -1px); clip-path: inset(30% 0 40% 0); }
+  89% { transform: translate(-1px, 0) skewX(-6deg); filter: drop-shadow(-3px 0 #f43f5e) drop-shadow(3px 0 #38bdf8); clip-path: none; }
+  91% { clip-path: inset(0 0 60% 0); transform: translateX(3px); }
+  93% { transform: none; filter: none; clip-path: inset(55% 0 0 0); }
+}
+.pet.is-glitching .pet-cube { animation: cube-glitch-hard 0.16s steps(1) infinite; }
+@keyframes cube-glitch-hard {
+  0% { transform: translate(-3px, 1px) skewX(12deg); filter: drop-shadow(4px 0 #f43f5e) drop-shadow(-4px 0 #38bdf8); clip-path: inset(10% 0 50% 0); }
+  33% { transform: translate(3px, -2px) skewX(-10deg); filter: drop-shadow(-4px 0 #f43f5e) drop-shadow(4px 0 #38bdf8); clip-path: inset(45% 0 5% 0); }
+  66% { transform: translate(-1px, 2px); filter: none; clip-path: none; opacity: 0.5; }
+}
+
+/* The green cube's shield: a bubble around a cube. The green cube shows a dashed ring while it still has its one shield. */
+.pet-shield {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  border: 2px solid rgba(74, 222, 128, 0.95);
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.1), rgba(74, 222, 128, 0.3));
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.7);
+  opacity: 0;
+  transform: scale(0.3);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.pet.has-shield .pet-shield { opacity: 1; transform: scale(1); }
+.pet.shield-popped .pet-shield { opacity: 0; transform: scale(1.7); transition: opacity 0.35s ease, transform 0.35s ease; }
+.pet.pet-green.has-charge .pet-cube { outline: 2px dashed rgba(74, 222, 128, 0.85); outline-offset: 4px; }
+.pet.is-casting .pet-cube { box-shadow: 0 0 26px 6px rgba(74, 222, 128, 0.9); }
+
 /* Phones: no pixel world at all */
 @media (max-width: 640px), (hover: none) and (pointer: coarse) { .pet-world { display: none; } }
 

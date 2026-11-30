@@ -36,8 +36,14 @@ js/
   core/                    dom helpers, JSON loader, load-error fallback, motion entry point
   motion/                  one file per effect: reveal, glitch, typed text, cursor glow,
                            custom cursor, card tilt, count-up, nav underline, dialog close, secret mini-game,
-                           floating cubes, living cube, world toys (machine, well, sign, ball, lamps, chest, bird, campfire, pond), crate (the wooden box: bounces, spins, breaks, burns, and can hit), ufo (can be thrown and broken)...
+                           floating cubes, living cubes (more arrive over time, five at most; a killed cube is replaced by a random kind; each colour has its own character: white normal, teal teleports, red avoids, yellow talks, purple runs and jumps high, green makes a shield that comes back after a minute; cubes do not push each other), world toys (machine, well, sign, ball, lamps, chest, bird, campfire, pond), crate (the wooden box: bounces, spins, breaks, burns, and can hit), ufo (blue stuns, red kills a cube; can be thrown and broken), world-sound (footer sound effects, off until switched on)...
   components/              header, mobile menu, active nav, dialog, media, project-card, pagination, toast, footer, footer-world (pixel scene; its machine and well are where the floating background cubes come from), back-to-top
   sections/                one renderer per section
+  audio/                   engine.js: tiny Web Audio sound maker (beeps and noise) shared by the game and the footer world
+  game/                    the hidden mini-game "Flappy Cube", one small file per job:
+                           game (the loop and rules), config (all the numbers), scenery (night sky, hills, trees),
+                           cube (the player), towers (obstacles), pickups (gems, shields), ufo (the red UFO and its laser),
+                           particles, hud (score, start and game over screens, medals), sound (effects made with Web Audio), draw-utils, storage (best score).
+                           The overlay window around it is js/motion/mini-game.js.
 ```
 

@@ -6,6 +6,7 @@
 
 import { GROUND } from "../components/footer-world.js";
 import { setupCrate } from "./crate.js";
+import { sfx } from "./world-sound.js";
 
 const GRAVITY = 1500;   // px / s²
 const BOUNCE = 0.62;    // how much speed the ball keeps after a bounce
@@ -40,6 +41,7 @@ export function setupWorldToys() {
   for (const source of stage.querySelectorAll(".source")) {
     onPress(source, () => {
       flash(source);
+      sfx(source.classList.contains("machine") ? "machine" : "well");
       dispatchEvent(new CustomEvent("cube-burst", { detail: { mouth: source.querySelector(".mouth") } }));
     });
   }
@@ -53,6 +55,7 @@ export function setupWorldToys() {
     let hideTimer = 0;
     onPress(sign, () => {
       flash(sign);
+      sfx("tick");
       bubble.textContent = lines[next % lines.length];
       next += 1;
       bubble.hidden = false;
@@ -70,7 +73,7 @@ export function setupWorldToys() {
     for (const lamp of lamps) lamp.setAttribute("aria-pressed", String(lit));
   };
   for (const node of [...lamps, stage.querySelector(".h-window")]) {
-    if (node) onPress(node, () => { if (node.classList.contains("lamp")) flash(node); toggleLights(); });
+    if (node) onPress(node, () => { if (node.classList.contains("lamp")) flash(node); sfx("lamp"); toggleLights(); });
   }
 
   // ---- The wooden box
@@ -87,6 +90,7 @@ export function setupWorldToys() {
       const open = chest.classList.toggle("is-open");
       if (link) link.hidden = !open;
       chest.setAttribute("aria-expanded", String(open));
+      sfx(open ? "chest" : "tick");
       if (open) sparkle(chest);
     });
   }
@@ -97,6 +101,7 @@ export function setupWorldToys() {
     onPress(fire, () => {
       const out = fire.classList.toggle("is-out");
       fire.setAttribute("aria-pressed", String(!out));
+      sfx(out ? "hiss" : "whoosh");
       if (!out) sparkle(fire);
     });
   }
@@ -108,6 +113,7 @@ export function setupWorldToys() {
       pond.classList.remove("is-splash");
       void pond.offsetWidth;
       pond.classList.add("is-splash");
+      sfx("splash", 0.7);
       setTimeout(() => pond.classList.remove("is-splash"), 1100);
     });
   }
@@ -118,6 +124,7 @@ export function setupWorldToys() {
     onPress(bird, () => {
       if (bird.classList.contains("is-gone")) return;
       bird.classList.add("is-gone");
+      sfx("bird");
       setTimeout(() => bird.classList.remove("is-gone"), 6500);
     });
   }
@@ -187,7 +194,12 @@ function setupBall(world, stage, ball) {
       let floor = null;
       if (vy <= 0) {
         const centre = x + BALL / 2;
-        const top = platforms
+        // The wooden box counts as a surface too: the ball can land on top of it
+        const box = stage.crateState?.();
+        const surfaces = box && !box.held && !box.broken
+          ? platforms.concat({ left: box.x, right: box.x + box.size, top: box.height + box.size })
+          : platforms;
+        const top = surfaces
           .filter((p) => p.top <= before + 0.5 && p.top >= height && centre >= p.left && centre <= p.right)
           .sort((a, b) => b.top - a.top)[0];
         floor = top ? top.top : (height <= 0 ? 0 : null);
@@ -196,21 +208,24 @@ function setupBall(world, stage, ball) {
         height = floor;
         if (floor === 0 && tramp && x + BALL / 2 > tramp.left && x + BALL / 2 < tramp.right) {
           vy = clamp(Math.max(-vy * 1.15, 420), 0, 780); // the trampoline gives it a big bounce, every time
+          sfx("boing");
           trampolineEl.animate([{ transform: "scaleY(0.4)" }, { transform: "scaleY(1)" }], { duration: 240, easing: "ease-out" });
-        } else if (-vy > 90) vy = -vy * BOUNCE; else vy = 0;
+        } else if (-vy > 90) { sfx("ball", -vy / 600); vy = -vy * BOUNCE; } else vy = 0;
       }
       if (floor !== null && vy === 0) vx *= Math.max(0, 1 - ROLL_DRAG * dt); // rolling on the floor slows down
 
       // The living cube kicks it when they meet
-      const cube = stage.cubeState?.();
-      if (cube && !cube.dragging && now - kickedAt > 350) {
+      for (const other of stage.cubes ?? []) {
+        const cube = other.state();
+        if (cube.dragging || now - kickedAt <= 350) continue;
         const dx = x + BALL / 2 - (cube.x + CUBE / 2);
         if (Math.abs(dx) < (BALL + CUBE) / 2 && cube.height < height + BALL && cube.height + CUBE > height) {
           const side = dx === 0 ? (cube.facing || 1) : Math.sign(dx);
           vx = side * Math.max(110, Math.abs(cube.vx) * 1.6 + 70);
           vy = Math.max(vy, 260);
           kickedAt = now;
-          dispatchEvent(new CustomEvent("ball-kicked"));
+          dispatchEvent(new CustomEvent("ball-kicked", { detail: { pet: other.pet } }));
+          sfx("kick");
         }
       }
     }
@@ -234,6 +249,7 @@ function setupBall(world, stage, ball) {
   ball.addEventListener("click", () => {
     if (justDragged) { justDragged = false; return; }
     vy = 520;
+    sfx("ball", 0.7);
     vx = rand(-140, 140);
     wake();
   });
@@ -299,6 +315,17 @@ function setupBall(world, stage, ball) {
     try { ball.releasePointerCapture(grab.id); } catch { /* already released */ }
     drop(false);
   }, { passive: true });
+
+  // For the wooden box (js/motion/crate.js): where the ball is, and a way to shove it
+  stage.ballState = () => ({ x, height, vx, vy, size: BALL, held });
+  stage.ballApi = {
+    shove: (nextX, nextVx, nextVy) => {
+      x = clamp(nextX, 0, width - BALL);
+      vx = nextVx;
+      vy = nextVy;
+      wake();
+    }
+  };
 
   measure();
   addEventListener("resize", measure, { passive: true });

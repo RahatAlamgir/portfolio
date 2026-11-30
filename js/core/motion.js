@@ -14,6 +14,7 @@ import { setupFloatingCubes } from "../motion/floating-cubes.js";
 import { setupLivingCube } from "../motion/living-cube.js";
 import { setupWorldToys } from "../motion/world-toys.js";
 import { setupUfo } from "../motion/ufo.js";
+import { setupWorldSound } from "../motion/world-sound.js";
 import { isPhone } from "./device.js";
 
 // Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
@@ -64,4 +65,6 @@ export function initMotion(site) {
   if (on("livingCube")) setupLivingCube();
   if (on("worldToys")) setupWorldToys();
   if (on("ufo")) setupUfo(site.ui.game);
+  const world = document.querySelector(".pet-world");
+  if (world && on("worldSound")) setupWorldSound(world, site.footer); // sound stays off until the visitor switches it on
 }

@@ -79,4 +79,29 @@
 }
 
 /* The cube flashes red for a moment when it is hit */
-.pet.is-zapped .pet-cube { background: #ff8a8a; box-shadow: 0 0 18px #ff3b3b; }
+
+/* The BLUE UFO: it only stuns. (The red one, above, kills.) */
+.ufo.ufo-blue .ufo-dome { background: #dbeafe; box-shadow: inset -3px 0 0 #93c5fd; }
+.ufo.ufo-blue .ufo-body { background: #3b82f6; box-shadow: inset 0 -4px 0 #1d4ed8, 0 4px 14px rgba(59, 130, 246, 0.5); }
+.ufo.ufo-blue .ufo-emitter { background: #1e3a8a; }
+.ufo.ufo-blue.is-charging .ufo-emitter { background: #60a5fa; box-shadow: 0 0 12px 5px rgba(96, 165, 250, 0.85); }
+.ufo.ufo-blue.is-held .ufo-body { box-shadow: inset 0 -4px 0 #1d4ed8, 0 6px 22px rgba(59, 130, 246, 0.8); }
+.ufo-laser.ufo-laser-blue { background: #60a5fa; box-shadow: 0 0 10px 3px rgba(96, 165, 250, 0.8); }
+
+/* A cube flashes the colour of what hit it */
+.pet.is-zapped-red .pet-cube { background: #ff8a8a; box-shadow: 0 0 18px #ff3b3b; }
+.pet.is-zapped-blue .pet-cube { background: #93c5fd; box-shadow: 0 0 18px #3b82f6; }
+
+/* The little ghost of a cube that was killed */
+.cube-ghost {
+  position: absolute;
+  z-index: 5;
+  width: 22px;
+  height: 24px;
+  border-radius: 11px 11px 3px 3px;
+  background: rgba(241, 245, 249, 0.85);
+  pointer-events: none;
+}
+.cube-ghost::before, .cube-ghost::after { content: ""; position: absolute; top: 8px; width: 4px; height: 6px; background: #0a0b0d; }
+.cube-ghost::before { left: 5px; }
+.cube-ghost::after { right: 5px; }

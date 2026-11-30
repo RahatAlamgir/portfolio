@@ -1,4 +1,4 @@
-/* The cube in the footer lives on its own: it walks around the little world, climbs up onto the platforms,
+/* The cubes in the footer live on their own (one at first; more arrive the longer you stay, see SPAWN_AFTER_SECONDS; never more than five at a time): it walks around the little world, climbs up onto the platforms,
    hops down again, glances around and rests. Its eyes follow the mouse, and a click or tap makes it hop.
    Only runs while the footer is on screen.
 
@@ -6,9 +6,23 @@
    and climbs by jumping from beside a platform (never from underneath it).
 
    You can pick it up with the mouse (or a finger), carry it and let go. A short drop is fine; falling from high
-   stuns it for a moment (crossed-out eyes, stars) before it shakes itself off. */
+   stuns it for a moment (crossed-out eyes, stars) before it shakes itself off.
+
+   Every cube is made by createLivingCube(); stage.cubes lists them all, for the ball, the box and the UFO.
+
+   Each colour has its own character:
+   - white  the normal cube (the one that is there from the start)
+   - teal   glitches, and teleports somewhere else every 3 to 10 seconds
+   - red    does not like the others and keeps away from them
+   - yellow talks too much, and fast
+   - purple is the athlete: it runs faster than the others and jumps much higher
+   - green  the guardian: it can make a shield (for itself or for a cube a UFO is aiming at), one at a time. The shield
+            comes back a minute after it was made, or at once when this cube dies and a new one drops in
+
+   Cubes do not push each other: they walk through one another. */
 
 import { GROUND, PLATFORM_THICK } from "../components/footer-world.js";
+import { sfx } from "./world-sound.js";
 
 const SIZE = 32;          // px, width and height of the cube (see .pet in footer-world.css)
 const GRAVITY = 1500;     // px / s²
@@ -24,25 +38,44 @@ const SWIM_SPEED = 26;     // px / s
 const SUNK = 9;            // px, how far down in the water it floats (its feet are this far below the bank)
 const MAX_THROW = 700;     // px / s, the fastest it can be thrown
 
+// When each new cube joins, in seconds counted from when the page opened: one new cube every 40 seconds
+// (the 2nd at 40 s, the 3rd at 80 s, the 4th at 120 s, the 5th at 160 s). Five cubes is the most.
+const SPAWN_AFTER_SECONDS = [40, 80, 120, 160];
+const MAX_CUBES = 5; // never more than this many cubes at a time
+const SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this long after the last one
+// When a cube has been killed (by the red UFO), a new one (of a random kind that is not on screen) drops in after this long
+const REPLACE_AFTER_SECONDS = 30;
+
+// The characters. White is first (it is there from the start), teal is always the second to arrive, the rest come in a random order.
+const KINDS = ["red", "teal", "yellow", "purple", "green"]; // (white has no colour class)
+const PERSONALITY = {
+  white: {},
+  teal: { teleport: [3000, 10000] },                                          // ms between teleports
+  red: { avoidDistance: 150, fleeSpeed: 1.5 },                                // keeps this far from the others
+  yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1 }, // talks a lot, fast
+  purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
+  green: { guardian: true }                                                   // can make one shield
+};
+
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function setupLivingCube() {
-  const world = document.querySelector(".pet-world");
-  const stage = world?.querySelector(".pet-stage");
-  const pet = world?.querySelector(".pet");
-  const cube = pet?.querySelector(".pet-cube");
-  const bob = pet?.querySelector(".pet-bob");
-  if (!world || !stage || !pet || !cube || !bob) return;
+/** Brings one `.pet` element to life. `start` = { x, height } where it begins; `registry` is the list of all the cubes. */
+function createLivingCube(world, stage, pet, registry, start = {}) {
+  const cube = pet.querySelector(".pet-cube");
+  const bob = pet.querySelector(".pet-bob");
+  const character = KINDS.find((k) => pet.classList.contains(`pet-${k}`)) || "white";
+  const mind = PERSONALITY[character];
+  if (mind.guardian) pet.classList.add("has-charge"); // shows that it still has its shield
 
   let width = stage.clientWidth; // in scene units: the scene is scaled down as a whole on small screens
   let platforms = [];            // { left, right, top }: top = height of the walking surface above the ground
-  let x = width * 0.4;
-  let height = 0;                // height of the cube's feet above the ground
+  let x = start.x ?? width * 0.4;
+  let height = start.height ?? 0; // height of the cube's feet above the ground
   let vx = 0;
   let vy = 0;
-  let grounded = true;
+  let grounded = !(start.height > 0); // a cube that arrives from the sky starts in the air
   let surface = 0;               // height of whatever it stands on
   let mode = "idle";             // idle | walk
   let timer = 1;
@@ -60,6 +93,11 @@ export function setupLivingCube() {
   let trampCool = 0;             // seconds before it bounces on the trampoline by itself again
   let climbed = false;           // it jumped up onto a platform and has not landed yet
   let lastSay = -1e9;
+  let fleeing = false;           // the red cube running away from another cube
+  let shielded = false;          // a shield is up around this cube: the next UFO shot is blocked
+  let charge = !!mind.guardian;  // green: the one shield it can make (it only comes back when this cube dies and a new one arrives)
+  let shieldTimer = 0;
+  let dead = false;              // killed by the red UFO: it is gone for good
   let lastPointer = -1e9;
   let inView = false;
   let frameId = 0;
@@ -132,6 +170,7 @@ export function setupLivingCube() {
     surface = 0;
     pet.classList.add("is-swimming");
     splash(impact > 450 ? 1.5 : 1);
+    sfx("splash", impact > 450 ? 1.2 : 0.8);
     say("swim", 0.85);
   }
   // Out of the water: a little hop onto the bank
@@ -143,6 +182,7 @@ export function setupLivingCube() {
     x = swimDir > 0 ? pond.right - SIZE / 2 - 6 : pond.left - SIZE / 2 + 6; // right at the edge, so the hop lands on the bank
     jump(330, swimDir * 85);
     splash(0.6);
+    sfx("plop");
   }
 
   const overTramp = () => tramp && x + SIZE / 2 > tramp.left + 6 && x + SIZE / 2 < tramp.right - 6;
@@ -150,15 +190,16 @@ export function setupLivingCube() {
   // Now and then the cube says something (a little speech bubble); never twice within a few seconds
   function say(kind, chance = 1) {
     const list = comments[kind];
-    if (!bubble || !list?.length || Math.random() > chance) return;
+    if (!bubble || !list?.length || Math.random() > (mind.reactChance ?? chance)) return;
     const now = performance.now();
-    if (now - lastSay < 5000) return;
+    if (now - lastSay < (mind.sayCooldown ?? 5000)) return;
     lastSay = now;
     bubble.textContent = pickOne(list);
     bubble.hidden = false;
+    sfx("chirp");
     placeBubble();
     clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 2800);
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, mind.bubbleMs ?? 2800);
   }
   // Keep the bubble inside the scene when the cube is near a side
   function placeBubble() {
@@ -179,6 +220,11 @@ export function setupLivingCube() {
     if (!(x + SIZE > crate.x + 2 && x < crate.x + crate.size - 2)) return;
     const crateLeftOfUs = crate.x + crate.size / 2 < x + SIZE / 2;
     const overlap = crateLeftOfUs ? crate.x + crate.size - x : x + SIZE - crate.x; // how far they are inside each other
+    const walkingInto = crateLeftOfUs ? vx < 0 : vx > 0;
+    if (!walkingInto) { // just standing there: the box pushes this cube, not the other way round
+      x = clamp(x + (crateLeftOfUs ? overlap : -overlap), 0, width - SIZE);
+      return;
+    }
     const moved = stage.crateApi.push(crateLeftOfUs ? -overlap : overlap);
     const blocked = overlap - Math.abs(moved);
     if (blocked > 0.01) { x += crateLeftOfUs ? blocked : -blocked; mode = "idle"; timer = rand(0.5, 1.2); }
@@ -196,6 +242,7 @@ export function setupLivingCube() {
     airSpeed = null;
     mode = "idle";
     squash("scale(0.85, 1.2)");
+    sfx("boing");
     trampolineEl?.animate([{ transform: "scaleY(0.35)" }, { transform: "scaleY(1)" }], { duration: 260, easing: "ease-out" });
   }
 
@@ -216,6 +263,21 @@ export function setupLivingCube() {
     vx = speedSide;
     if (speedSide) facing = Math.sign(speedSide);
     squash("scale(0.85, 1.2)");
+    sfx("hop");
+  }
+
+  // The nearest other cube on about the same level, if it is within `distance` (or null)
+  function nearestOther(distance) {
+    let best = null;
+    let bestGap = distance;
+    for (const other of registry) {
+      if (other.pet === pet) continue;
+      const o = other.state();
+      if (Math.abs(o.height - height) > 40) continue;
+      const gap = Math.abs(o.x - x);
+      if (gap < bestGap) { bestGap = gap; best = o; }
+    }
+    return best;
   }
 
   // What to do next, chosen at random from what is possible right here
@@ -225,10 +287,27 @@ export function setupLivingCube() {
     const range = current || { left: 0, right: width };
     const minX = here === 0 ? 0 : range.left;
     const maxX = here === 0 ? width - SIZE : range.right - SIZE;
+    fleeing = false;
+
+    // RED does not like the others: it walks away from the nearest one (or hops over it when there is no room left)
+    if (character === "red") {
+      const near = nearestOther(mind.avoidDistance);
+      if (near) {
+        const away = x + SIZE / 2 < near.x + SIZE / 2 ? -1 : 1;
+        const room = away < 0 ? x - minX : maxX - x;
+        say("avoid", 0.6);
+        if (room < 50) { jump(430, -away * 130); return; } // cornered: over their head
+        mode = "walk";
+        fleeing = true;
+        target = clamp(x + away * rand(140, 260), minX, maxX);
+        timer = rand(0.4, 0.9);
+        return;
+      }
+    }
 
     // Climbing up: walk to a spot beside the platform, jump straight up, then step over its edge
     const climbs = platforms
-      .filter((p) => p.top > here && p.top - here <= MAX_JUMP_UP)
+      .filter((p) => p.top > here && p.top - here <= (mind.jumpUp ?? MAX_JUMP_UP))
       .map((p) => {
         const diff = p.top - here;
         const speedUp = Math.sqrt(2 * GRAVITY * (diff + APEX_MARGIN));
@@ -277,7 +356,8 @@ export function setupLivingCube() {
       mode = "walk"; // walk off the edge: it must clear the platform completely to fall
       target = Math.random() < 0.5 ? range.left - SIZE - 3 : range.right + 3;
     } else if (roll < 0.9) {
-      jump(rand(300, 360), 0); // a little hop on the spot (it bumps its head under a low platform)
+      jump(rand(300, 360) * (mind.hopBoost ?? 1), 0); // a little hop on the spot (it bumps its head under a low platform)
+      if (character === "purple") say("fast", 0.35);
     } else {
       look(Math.round(rand(-3, 3)), Math.round(rand(-2, 2))); // just look around
       timer = rand(1, 2.5);
@@ -291,6 +371,7 @@ export function setupLivingCube() {
     mode = "idle";
     pet.classList.add("is-stunned");
     squash("scale(1.6, 0.45)");
+    sfx("stun");
     lastSay = -1e9;
     say("stun");
   }
@@ -330,7 +411,7 @@ export function setupLivingCube() {
             airSpeed = climb.sideways;
             airFrom = climb.top;
           }
-        } else { facing = Math.sign(gap); vx = facing * WALK; }
+        } else { facing = Math.sign(gap); vx = facing * WALK * (mind.walk ?? 1) * (fleeing ? mind.fleeSpeed ?? 1 : 1); }
       } else {
         vx = 0;
         if (stun > 0) {
@@ -338,6 +419,7 @@ export function setupLivingCube() {
           if (stun <= 0) recover();
         } else {
           timer -= dt;
+          if (character === "red" && nearestOther(90)) timer = 0; // someone is too close: do something about it now
           if (timer <= 0) decide();
         }
       }
@@ -400,7 +482,7 @@ export function setupLivingCube() {
             mode = "idle";
             timer = rand(0.5, 1.6);
             if (thrown && impact > STUN_SPEED) stunned();
-            else squash("scale(1.25, 0.75)");
+            else { squash("scale(1.25, 0.75)"); if (impact > 260) sfx("land", impact / 700); }
             thrown = false;
             if (climbed && landAt > 0) say("climb", 0.35);
             climbed = false;
@@ -436,13 +518,14 @@ export function setupLivingCube() {
   }
 
   function frame(now) {
+    if (dead) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt, now);
     frameId = inView && !document.hidden ? requestAnimationFrame(frame) : 0;
   }
   function wake() {
-    if (frameId || !inView || document.hidden) return;
+    if (frameId || !inView || document.hidden || dead) return;
     last = performance.now();
     frameId = requestAnimationFrame(frame);
   }
@@ -486,6 +569,7 @@ export function setupLivingCube() {
       pet.classList.remove("is-swimming", "is-stunned");
       pet.classList.add("is-grabbed");
       say("grab", 0.5);
+      sfx("pickup");
       wake();
     }
     const s = toScene(e);
@@ -562,38 +646,223 @@ export function setupLivingCube() {
   }
 
   // The ball tells us when the cube kicked it; now and then it also just talks to itself
-  addEventListener("ball-kicked", () => say("kick", 0.5));
-  addEventListener("ufo-sighted", () => { lastSay = -1e9; say("ufo"); });
-  addEventListener("ufo-broken", () => { lastSay = -1e9; say("ufoDown", 0.8); });
+  addEventListener("ball-kicked", (e) => { if (e.detail?.pet === pet) say("kick", 0.5); }); // only the cube that kicked it
+  addEventListener("ufo-sighted", (e) => { if (e.detail?.pet === pet && !dead) { lastSay = -1e9; say(e.detail.kind === "red" ? "ufoRed" : "ufo"); } }); // only the one it is after
+  // GREEN: when a UFO starts aiming at a cube (itself or another), it makes its one shield for that cube
+  addEventListener("ufo-aim", (e) => {
+    if (!mind.guardian || !charge || dead || dragging || stun > 0 || swimming) return;
+    const targetHandle = e.detail?.target;
+    if (!targetHandle) return;
+    setTimeout(() => {
+      if (!charge || dead || dragging || stun > 0 || swimming) return;
+      charge = false; // used: it is back after a minute (or when a new green cube arrives)
+      pet.classList.remove("has-charge");
+      setTimeout(() => { if (!dead) { charge = true; pet.classList.add("has-charge"); } }, SHIELD_RECHARGE_SECONDS * 1000);
+      pet.classList.add("is-casting");
+      setTimeout(() => pet.classList.remove("is-casting"), 500);
+      lastSay = -1e9;
+      say(targetHandle.pet === pet ? "guardSelf" : "guard");
+      targetHandle.giveShield();
+    }, 250);
+  });
+  addEventListener("cube-died", (e) => { if (!dead && e.detail?.pet !== pet && Math.random() < 0.5) { lastSay = -1e9; say("mourn"); } });
+  addEventListener("ufo-broken", () => { if (!dead && Math.random() < 0.4) { lastSay = -1e9; say("ufoDown", 0.8); } });
   (async function chatter() {
     for (;;) {
-      await new Promise((resolve) => setTimeout(resolve, rand(18000, 34000)));
-      if (inView && !document.hidden && grounded && !dragging && stun <= 0) say("idle");
+      await new Promise((resolve) => setTimeout(resolve, rand(...(mind.chatter ?? [18000, 34000]))));
+      if (dead) return;
+      if (inView && !document.hidden && grounded && !dragging && stun <= 0) say(character === "yellow" && Math.random() < 0.7 ? "yap" : "idle");
     }
   })();
 
-  // Lets the ball (js/motion/world-toys.js) know where the cube is, so the cube can kick it
-  stage.cubeState = () => ({ x, height, vx, facing, dragging });
+  // TEAL teleports: a burst of glitching, then it is somewhere else (a platform or the ground; even out of the pond)
+  function glitchPixels(atX, atHeight) {
+    const cx = atX + SIZE / 2;
+    const cy = stage.offsetHeight - GROUND - atHeight - SIZE / 2;
+    for (let i = 0; i < 10; i += 1) {
+      const bit = document.createElement("span");
+      bit.className = "crate-piece";
+      const size = 3 + Math.round(Math.random() * 5);
+      bit.style.cssText = `left:${cx - size / 2 + rand(-14, 14)}px;top:${cy - size / 2 + rand(-14, 14)}px;width:${size}px;height:${size}px;background:${i % 3 === 0 ? "#f43f5e" : i % 3 === 1 ? "#38bdf8" : "#2dd4bf"}`;
+      stage.append(bit);
+      const anim = bit.animate([{ opacity: 1, transform: "translate(0, 0)" }, { opacity: 0, transform: `translate(${rand(-20, 20)}px, ${rand(-20, 20)}px)` }], { duration: rand(250, 450), easing: "steps(4)" });
+      anim.finished.then(() => bit.remove(), () => bit.remove());
+      setTimeout(() => bit.remove(), 700);
+    }
+  }
+  function teleport() {
+    sfx("glitch");
+    pet.classList.add("is-glitching");
+    glitchPixels(x, height);
+    setTimeout(() => {
+      if (dead) return;
+      // somewhere else: a random platform or a spot on the ground (not in the pond)
+      const spots = platforms.map((p) => ({ x: rand(p.left, Math.max(p.left, p.right - SIZE)), top: p.top }));
+      for (let i = 0; i < 2; i += 1) {
+        let gx = rand(0, width - SIZE);
+        if (pond && gx + SIZE / 2 > pond.left && gx + SIZE / 2 < pond.right) gx = pond.right + 12;
+        spots.push({ x: clamp(gx, 0, width - SIZE), top: 0 });
+      }
+      const spot = pickOne(spots);
+      swimming = false;
+      pet.classList.remove("is-swimming");
+      x = spot.x;
+      height = spot.top;
+      surface = spot.top;
+      grounded = true;
+      vx = vy = 0;
+      plan = null;
+      airSpeed = null;
+      bouncesLeft = 0;
+      mode = "idle";
+      timer = rand(0.4, 1.2);
+      glitchPixels(x, height);
+      say("teleport", 0.35);
+      setTimeout(() => pet.classList.remove("is-glitching"), 260);
+    }, 240);
+  }
+  if (mind.teleport) {
+    (async function glitchLoop() {
+      for (;;) {
+        await new Promise((resolve) => setTimeout(resolve, rand(...mind.teleport)));
+        if (dead) return;
+        if (inView && !document.hidden && !dragging) teleport();
+      }
+    })();
+  }
 
-  // The UFO (js/motion/ufo.js): it leaves the cube alone while it is held or already stunned, and a hit stuns it
-  stage.cubeApi = {
+  // What the others (the ball, the box, the UFO and the other cubes) can ask of this cube
+  const handle = {
+    pet,
+    cube,
+    state: () => ({ x, height, vx, facing, dragging }),
+    // the UFO leaves a cube alone while it is held, stunned or swimming; a hit stuns it
     busy: () => dragging || stun > 0 || swimming,
-    hit: (direction) => {
-      if (dragging || stun > 0 || swimming) return false;
+    // A shield goes up around this cube (made by the green cube). It stays until a UFO shot hits it, or for a few seconds.
+    giveShield() {
+      if (dead) return;
+      shielded = true;
+      pet.classList.add("has-shield");
+      sfx("shield");
+      clearTimeout(shieldTimer);
+      shieldTimer = setTimeout(() => { shielded = false; pet.classList.remove("has-shield"); }, 6000);
+    },
+    // A UFO shot arrives: if there is a shield, it takes the hit and pops. Returns true when the shot was blocked.
+    absorb() {
+      if (dead || !shielded) return false;
+      shielded = false;
+      clearTimeout(shieldTimer);
+      pet.classList.remove("has-shield");
+      pet.classList.add("shield-popped");
+      setTimeout(() => pet.classList.remove("shield-popped"), 400);
+      sfx("shieldPop");
+      lastSay = -1e9;
+      say("thanks", 0.9);
+      return true;
+    },
+    // arriving from the sky: a pop, a few sparks and a greeting
+    arrive() {
+      pet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+      sfx("pop");
+      lastSay = -1e9;
+      say("hello");
+    },
+    // A hit stuns it. `flash` is the colour of whatever hit it ("blue" for the blue UFO); the box passes none.
+    hit: (direction, flash = null) => {
+      if (dead || dragging || stun > 0 || swimming) return false;
       bouncesLeft = 0;
       plan = null;
       airSpeed = null;
       stunned();
       if (grounded) { grounded = false; vy = 340; vx = direction * 90; } // the hit throws it up a little
-      pet.classList.add("is-zapped");
-      setTimeout(() => pet.classList.remove("is-zapped"), 350);
+      if (flash) {
+        pet.classList.add(`is-zapped-${flash}`);
+        setTimeout(() => pet.classList.remove(`is-zapped-${flash}`), 350);
+      }
+      return true;
+    },
+    // The red UFO kills it: it bursts into pieces and a little ghost floats up. The last cube is never killed.
+    kill() {
+      if (dead || registry.length < 2 || dragging) return false;
+      dead = true;
+      cancelAnimationFrame(frameId);
+      registry.splice(registry.indexOf(handle), 1);
+      const colour = getComputedStyle(cube).backgroundColor;
+      const cx = x + SIZE / 2;
+      const cy = stage.offsetHeight - GROUND - height - SIZE / 2; // from the top of the scene
+      for (let i = 0; i < 14; i += 1) {
+        const piece = document.createElement("span");
+        piece.className = "crate-piece";
+        const size = 4 + Math.round(Math.random() * 5);
+        piece.style.cssText = `left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;background:${i % 4 === 0 ? "#0a0b0d" : colour}`;
+        stage.append(piece);
+        const dx = rand(-60, 60);
+        const anim = piece.animate([
+          { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${dx * 0.6}px, ${rand(-70, -20)}px) rotate(${rand(-180, 180)}deg)`, opacity: 1, offset: 0.4 },
+          { transform: `translate(${dx}px, ${rand(20, 60)}px) rotate(${rand(-360, 360)}deg)`, opacity: 0 }
+        ], { duration: rand(700, 1100), easing: "ease-in" });
+        anim.finished.then(() => piece.remove(), () => piece.remove());
+        setTimeout(() => piece.remove(), 1500);
+      }
+      const ghost = document.createElement("span"); // a pale little ghost drifting up
+      ghost.className = "cube-ghost";
+      ghost.style.cssText = `left:${cx - 11}px;top:${cy - 12}px`;
+      stage.append(ghost);
+      const drift = ghost.animate([{ transform: "translate(0, 0)", opacity: 0.85 }, { transform: "translate(8px, -90px)", opacity: 0 }], { duration: 2200, easing: "ease-out" });
+      drift.finished.then(() => ghost.remove(), () => ghost.remove());
+      setTimeout(() => ghost.remove(), 2600);
+      sfx("death");
+      pet.remove();
+      dispatchEvent(new CustomEvent("cube-died", { detail: { pet, kind: character } }));
       return true;
     }
   };
+  registry.push(handle);
 
   measure();
   addEventListener("resize", measure, { passive: true });
   document.addEventListener("visibilitychange", wake);
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake(); }).observe(world);
 
+  return handle;
+}
+
+/** Starts the first cube, and brings in the others as time goes by (never more than five in all). */
+export function setupLivingCube() {
+  const world = document.querySelector(".pet-world");
+  const stage = world?.querySelector(".pet-stage");
+  const first = world?.querySelector(".pet");
+  if (!world || !stage || !first) return;
+
+  const registry = [];
+  stage.cubes = registry;
+  const template = first.cloneNode(true); // a clean copy, for the cubes that arrive later
+  createLivingCube(world, stage, first, registry);
+
+  const kindOf = (pet) => KINDS.find((k) => pet.classList.contains(`pet-${k}`)) || "white";
+
+  // A new cube drops in from the sky. It has a character of its own (see PERSONALITY), shown by its colour.
+  // There is never more than one cube of each kind: `preferred` is used when that kind is not on screen already,
+  // otherwise a random kind that is missing is used instead (and if every kind is here, or there are five cubes, nothing arrives).
+  function addCharacter(preferred = null) {
+    if (registry.length >= MAX_CUBES) return;
+    const present = new Set(registry.map((c) => kindOf(c.pet)));
+    const missing = ["white", ...KINDS].filter((k) => !present.has(k));
+    if (!missing.length) return;
+    const kind = preferred && missing.includes(preferred) ? preferred : missing[Math.floor(Math.random() * missing.length)];
+    const pet = template.cloneNode(true);
+    if (kind !== "white") pet.classList.add(`pet-${kind}`); // the colour and the character (see footer-world.css); white has none
+    stage.append(pet);
+    createLivingCube(world, stage, pet, registry, { x: Math.random() * (stage.clientWidth - 40) + 4, height: 190 }).arrive();
+  }
+
+  // The order they arrive in: white is first (already here), then teal, then green; the fourth and fifth are two of
+  // red, yellow and purple, picked at random. Only five cubes at a time.
+  const lastTwo = ["red", "yellow", "purple"].sort(() => Math.random() - 0.5).slice(0, 2);
+  const order = ["teal", "green", ...lastTwo];
+  SPAWN_AFTER_SECONDS.slice(0, MAX_CUBES - 1).forEach((seconds, i) => setTimeout(() => addCharacter(order[i]), Math.max(0, seconds * 1000 - performance.now())));
+  // A killed cube is replaced after a while by a new one of a RANDOM kind that is not on screen right now
+  // (the one that was just killed counts too).
+  addEventListener("cube-died", () => setTimeout(() => addCharacter(null), REPLACE_AFTER_SECONDS * 1000));
 }

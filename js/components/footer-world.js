@@ -160,6 +160,7 @@ export function createFooterWorld(text, cvUrl) {
         ]),
         el("span", { className: "pet-stars" }, [el("span"), el("span"), el("span")]) // shown when it is stunned
       ]),
+      el("span", { className: "pet-shield", "aria-hidden": "true" }), // the bubble the green cube can make
       el("span", { className: "pet-bubble", hidden: true, "aria-hidden": "true" }) // what the cube says now and then
     ])
   ]);
