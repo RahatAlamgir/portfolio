@@ -58,7 +58,7 @@ async function start() {
   renderBackToTop(content.site);
 
   document.body.classList.add("is-ready");
-  initMotion(content.site);
+  initMotion(content.site, content.profile, { cube: content.cube, ufo: content.ufo });
   setupAdminLink();
 
   // Live data from an outside service: loads in the background and

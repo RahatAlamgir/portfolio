@@ -171,7 +171,6 @@ export function createFooterWorld(text, cvUrl) {
     node.setAttribute("tabindex", "0");
     node.setAttribute("aria-label", label);
   };
-  stage.querySelector(".pet").dataset.comments = JSON.stringify(text.cubeComments || {}); // what the cube says, by situation
   stage.querySelector(".sign").dataset.lines = JSON.stringify(text.signTexts || []); // what the sign says, one line per click
   button(".machine", text.machineLabel);
   button(".well", text.wellLabel);

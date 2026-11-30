@@ -700,3 +700,41 @@
 .pet-world.is-high-ball { overflow-x: clip; overflow-y: visible; }
 
 .no-fx-living-cube .pet-world { display: none; }
+.trail-bit { position: absolute; z-index: 4; pointer-events: none; will-change: transform, opacity; }
+
+/* ---- The hologram cube (made by the teal UFO): see living-cube.js, "pet-holo" ---- */
+.pet.pet-holo .pet-cube {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px),
+    rgba(94, 234, 212, 0.3);
+  border: 1px solid rgba(153, 246, 228, 0.85);
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.7), inset 0 0 10px rgba(153, 246, 228, 0.35);
+  animation: holo-cube-flicker 2.6s steps(1) infinite;
+}
+.pet.pet-holo .pet-eye { background: #ecfeff; box-shadow: 0 0 6px #5eead4; }
+.pet-letter {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: #ecfeff;
+  font: 800 13px/1 var(--font-mono);
+  letter-spacing: -0.5px;
+  text-shadow: 0 0 8px #2dd4bf;
+  pointer-events: none;
+}
+.pet.is-letter .pet-letter { display: grid; animation: holo-letter-in 0.3s steps(3); }
+.pet.is-letter .pet-eye { display: none; }
+.pet.is-banishing .pet-cube { animation: holo-banish 0.8s steps(8) forwards; }
+@keyframes holo-cube-flicker { 0%, 90%, 96% { opacity: 1; } 93%, 98% { opacity: 0.55; } }
+@keyframes holo-letter-in { from { opacity: 0; transform: translateX(-3px); } 50% { opacity: 0.4; transform: translateX(3px); } to { opacity: 1; transform: none; } }
+@keyframes holo-banish {
+  0% { opacity: 1; transform: none; }
+  30% { opacity: 0.4; transform: translateX(4px) scaleY(1); }
+  55% { opacity: 0.8; transform: translateX(-5px) scaleY(0.6); }
+  80% { opacity: 0.3; transform: translateX(3px) scaleY(0.2); }
+  100% { opacity: 0; transform: scaleY(0.02); }
+}
+/* The hologram cube builds itself from the top down when the ray hits it */
+.pet.pet-holo .pet-bob { animation: holo-materialize 0.8s steps(8) both; }
+@keyframes holo-materialize { from { clip-path: inset(0 0 100% 0); opacity: 0.4; } to { clip-path: inset(0); opacity: 1; } }

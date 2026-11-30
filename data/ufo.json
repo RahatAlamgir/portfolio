@@ -1,0 +1,116 @@
+{
+  "_about": "Settings for the UFOs. Times are in seconds, speeds in pixels per second. Edit and reload the page.",
+  "minWaitSeconds": 20,
+  "maxWaitSeconds": 25,
+  "tealChanceInFooter": 0.1,
+  "hologramCubeEverySeconds": 80,
+  "redChanceByCubeCount": [
+    0,
+    0,
+    0.4,
+    0.6,
+    0.8,
+    1
+  ],
+  "flySpeed": 420,
+  "crossSpeed": 230,
+  "aimSeconds": 0.8,
+  "breakSpeed": 1000,
+  "crateBreaksUfoSpeed": 650,
+  "hologram": {
+    "linkChance": 0.2,
+    "messages": {
+      "top": [
+        "Welcome!",
+        "Hello there!",
+        "Hi, visitor!"
+      ],
+      "stats": [
+        "Real numbers.",
+        "Small. But growing."
+      ],
+      "work": [
+        "Built by hand.",
+        "Click a card!",
+        "Check source code."
+      ],
+      "github": [
+        "Fresh commits."
+      ],
+      "ai-work": [
+        "Built with AI help.",
+        "AI-assisted."
+      ],
+      "videos": [
+        "Press play!",
+        "Gameplay here."
+      ],
+      "services": [
+        "Need a game?",
+        "Need an app?"
+      ],
+      "skills": [
+        "Unity. Godot. Flutter.",
+        "Always learning."
+      ],
+      "learning": [
+        "Still learning.",
+        "Flutter and AI."
+      ],
+      "education": [
+        "CSE graduate.",
+        "UAP alumnus."
+      ],
+      "contact": [
+        "Say hello!",
+        "Hire me?",
+        "Email is fastest."
+      ],
+      "site-footer": [
+        "Poke a cube!",
+        "Cute cubes, right?",
+        "Find the secret game?"
+      ],
+      "default": [
+        "Hello!",
+        "Beep boop.",
+        "Greetings!"
+      ]
+    },
+    "links": [
+      {
+        "label": "My CV",
+        "type": "cv"
+      },
+      {
+        "label": "Contact me",
+        "type": "anchor",
+        "href": "#contact"
+      },
+      {
+        "label": "Secret game",
+        "type": "game"
+      },
+      {
+        "label": "LinkedIn",
+        "type": "social",
+        "id": "linkedin"
+      },
+      {
+        "label": "YouTube",
+        "type": "social",
+        "id": "youtube"
+      },
+      {
+        "label": "GitHub",
+        "type": "social",
+        "id": "github"
+      },
+      {
+        "label": "Email me",
+        "type": "email"
+      }
+    ],
+    "cubeNotice": "Hologram cube below!"
+  }
+}

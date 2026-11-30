@@ -105,3 +105,87 @@
 .cube-ghost::before, .cube-ghost::after { content: ""; position: absolute; top: 8px; width: 4px; height: 6px; background: #0a0b0d; }
 .cube-ghost::before { left: 5px; }
 .cube-ghost::after { right: 5px; }
+
+/* ---- The TEAL UFO: the friendly one. It projects holograms (js/motion/ufo-teal.js) and has a tractor beam for cubes. ---- */
+.ufo.ufo-teal .ufo-dome { background: #ccfbf1; box-shadow: inset -3px 0 0 #99f6e4; }
+.ufo.ufo-teal .ufo-body { background: #14b8a6; box-shadow: inset 0 -4px 0 #0f766e, 0 4px 14px rgba(45, 212, 191, 0.5); }
+.ufo.ufo-teal .ufo-emitter { background: #5eead4; box-shadow: 0 0 8px 2px rgba(45, 212, 191, 0.7); }
+.ufo.ufo-teal.is-held .ufo-body { box-shadow: inset 0 -4px 0 #0f766e, 0 6px 22px rgba(45, 212, 191, 0.85); }
+
+/* The tractor beam: a pale teal trapezoid from the UFO down to the cube it carries */
+.ufo-tractor {
+  position: absolute;
+  width: 34px;
+  background: linear-gradient(rgba(94, 234, 212, 0.55), rgba(94, 234, 212, 0.12));
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  animation: tractor-pulse 0.5s steps(2) infinite;
+}
+@keyframes tractor-pulse { 50% { opacity: 0.65; } }
+
+/* The hologram: a cone of light and a panel of glowing teal text with scan lines */
+.holo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content; /* as wide as the text, no wider */
+  max-width: 270px;
+  pointer-events: none;
+  animation: holo-in 0.28s steps(5) both;
+}
+.holo.is-closing { animation: holo-out 0.26s steps(4) both; }
+.holo-cone {
+  position: absolute;
+  top: 0;
+  width: 110px;
+  height: 20px;
+  margin-left: -55px;
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  background: linear-gradient(rgba(94, 234, 212, 0.75), rgba(94, 234, 212, 0.1));
+}
+.holo-panel {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px solid rgba(94, 234, 212, 0.75);
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
+    rgba(6, 36, 34, 0.78);
+  color: #99f6e4;
+  font: 600 16px/1.45 var(--font-mono);
+  text-align: left;
+  text-shadow: 0 0 8px rgba(45, 212, 191, 0.9);
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.4), inset 0 0 14px rgba(45, 212, 191, 0.18);
+  pointer-events: auto;
+  animation: holo-flicker 3.2s steps(1) infinite;
+}
+.holo-rest { visibility: hidden; }
+.holo-panel.is-link { color: #ecfeff; cursor: pointer; text-decoration: none; }
+.holo-panel.is-link::before { content: "\25B6\00a0"; }
+.holo-panel.is-link:hover { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px), rgba(20, 110, 100, 0.85); }
+@keyframes holo-in { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0); } }
+@keyframes holo-out { to { opacity: 0; clip-path: inset(0 0 100% 0); } }
+@keyframes holo-flicker { 0%, 92%, 96% { opacity: 1; } 94%, 98% { opacity: 0.72; } }
+@media (prefers-reduced-motion: reduce) { .holo, .holo-panel, .ufo-tractor { animation: none; } }
+
+/* The projector ray of the teal UFO: a teal beam with scan lines, down to where the hologram cube appears */
+.ufo-ray {
+  position: absolute;
+  width: 48px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 4px),
+    linear-gradient(rgba(94, 234, 212, 0.7), rgba(94, 234, 212, 0.18));
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  transform-origin: top;
+  pointer-events: none;
+  animation: ray-in 0.35s steps(5) both, ray-flicker 0.4s steps(2) 0.35s infinite;
+}
+.ufo-ray.is-closing { animation: ray-out 0.3s steps(4) both; }
+@keyframes ray-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes ray-out { to { opacity: 0; } }
+@keyframes ray-flicker { 50% { opacity: 0.7; } }

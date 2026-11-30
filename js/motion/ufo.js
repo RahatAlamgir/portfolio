@@ -1,41 +1,64 @@
-/* A UFO visits the screen every 20 to 30 seconds. There are two kinds:
-   - the BLUE one only stuns a cube
-   - the RED one kills a cube, so it only comes when there are two cubes or more (the last cube is never killed)
-   The chance of the red one grows with the number of cubes: see RED_CHANCE_BY_CUBES.
+/* A UFO visits the screen every 20 to 25 seconds. There are three kinds:
+   - the TEAL one (the friendly one) can come anywhere on the page: it projects a hologram with a message for the section
+     you are reading, or a button (CV, contact, the secret game...). In the footer it is rare (TEAL_CHANCE_IN_FOOTER) and
+     then it shows a message or does something to a cube. What it does is in ufo-teal.js.
+   - the BLUE one only stuns a cube; the RED one kills a cube (so it only comes when there are two cubes or more:
+     the last cube is never killed). These two only come when the footer is on screen.
+     The chance of the red one grows with the number of cubes: see RED_CHANCE_BY_CUBES.
    If it can see a cube in the footer it flies over, aims, shoots it and leaves. If no cube is on screen, it just flies
    across and goes.
+   Every UFO stays where it is on the PAGE: when you scroll, it scrolls with the page (and is gone once it is off screen).
 
    You can grab the UFO with the mouse and throw it. Let it go gently and its engines catch it; fling it hard
    into the edge of the screen (or drop it from high up) and it breaks. Breaking the RED one opens the hidden mini-game.
    Skipped for reduced-motion visitors and on phones (see motion.js). */
 
-import { openMiniGame } from "./mini-game.js";
+import { openMiniGame } from "./open-game.js";
 import { GROUND } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
+import { createHologram } from "./hologram.js";
+import { tealScript, resolveLinks } from "./ufo-teal.js";
 
 // The chance a visit is the red UFO, by how many cubes there are: 1 cube 0%, 2 cubes 40%, 3 cubes 60%, 4 cubes 80%, 5 cubes 100% (the rest is blue)
-const RED_CHANCE_BY_CUBES = [0, 0, 0.4, 0.6, 0.8, 1];
-const MIN_WAIT = 20000; // ms between visits
-const MAX_WAIT = 30000;
+let RED_CHANCE_BY_CUBES = [0, 0, 0.4, 0.6, 0.8, 1];
+let MIN_WAIT = 20000; // ms between visits
+let MAX_WAIT = 25000;
+let HOLO_CUBE_EVERY = 180; // s: a teal UFO makes a hologram cube this often, whatever the other rules say
+let TEAL_CHANCE_IN_FOOTER = 0.1; // in the footer, 1 visit in 10 is the teal one (everywhere else every visit is)
 const SIZE_W = 56;      // px, the UFO
 const SIZE_H = 34;
-const SPEED = 420;      // px / s when flying to the cube
-const CROSS_SPEED = 230; // px / s when just passing by
-const AIM_SECONDS = 0.8;
+let SPEED = 420;      // px / s when flying to the cube
+let CROSS_SPEED = 230; // px / s when just passing by
+let AIM_SECONDS = 0.8;
+const CUBE = 32;         // px, the cube in the footer scene (see living-cube.js)
+const BEAM_GAP = 18;     // px between the UFO and the cube it carries
 const LASER_SECONDS = 0.22;
 
 const GRAVITY = 2400;     // px / s², once it is let go
-const BREAK_SPEED = 1000; // px / s, hitting the screen edge faster than this breaks it
+let BREAK_SPEED = 1000; // px / s, hitting the screen edge faster than this breaks it
 const SAVE_AFTER = 0.3;   // s after letting go: if it is slower than SAVE_SPEED by then, its engines catch it
 const SAVE_SPEED = 900;   // px / s
 const MAX_THROW = 3000;   // px / s
-const CRATE_BREAKS_UFO = 650; // px / s: a thrown wooden box hitting the UFO at least this fast breaks it
+let CRATE_BREAKS_UFO = 650; // px / s: a thrown wooden box hitting the UFO at least this fast breaks it
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function setupUfo(gameText) {
+export function setupUfo(gameText, settings = {}, profile = {}) {
+  // The numbers above are the defaults; data/ufo.json overrides them
+  const holoData = settings.hologram || {};
+  RED_CHANCE_BY_CUBES = settings.redChanceByCubeCount ?? RED_CHANCE_BY_CUBES;
+  if (settings.minWaitSeconds != null) MIN_WAIT = settings.minWaitSeconds * 1000;
+  if (settings.maxWaitSeconds != null) MAX_WAIT = settings.maxWaitSeconds * 1000;
+  TEAL_CHANCE_IN_FOOTER = settings.tealChanceInFooter ?? TEAL_CHANCE_IN_FOOTER;
+  HOLO_CUBE_EVERY = settings.hologramCubeEverySeconds ?? HOLO_CUBE_EVERY;
+  SPEED = settings.flySpeed ?? SPEED;
+  CROSS_SPEED = settings.crossSpeed ?? CROSS_SPEED;
+  AIM_SECONDS = settings.aimSeconds ?? AIM_SECONDS;
+  BREAK_SPEED = settings.breakSpeed ?? BREAK_SPEED;
+  CRATE_BREAKS_UFO = settings.crateBreaksUfoSpeed ?? CRATE_BREAKS_UFO;
+  const links = resolveLinks(holoData.links, profile, gameText);
   const layer = document.createElement("div");
   layer.className = "ufo-layer";
   layer.setAttribute("aria-hidden", "true");
@@ -116,7 +139,7 @@ export function setupUfo(gameText) {
     flash.animate([{ transform: "translate(-50%, -50%) scale(0.2)", opacity: 0.9 }, { transform: "translate(-50%, -50%) scale(2.4)", opacity: 0 }], { duration: 420, easing: "ease-out" });
     setTimeout(() => flash.remove(), 500);
 
-    const colors = kind === "blue" ? ["#3b82f6", "#1d4ed8", "#dbeafe", "#fde047", "#3b82f6"] : ["#ef4444", "#b91c1c", "#fecaca", "#fde047", "#ef4444"];
+    const colors = kind === "teal" ? ["#14b8a6", "#0f766e", "#ccfbf1", "#fde047", "#2dd4bf"] : kind === "blue" ? ["#3b82f6", "#1d4ed8", "#dbeafe", "#fde047", "#3b82f6"] : ["#ef4444", "#b91c1c", "#fecaca", "#fde047", "#ef4444"];
     for (let i = 0; i < 22; i += 1) {
       const piece = pixel(cx, cy, 4 + Math.round(Math.random() * 6), colors[i % colors.length]);
       const angle = rand(0, Math.PI * 2);
@@ -135,28 +158,26 @@ export function setupUfo(gameText) {
 
   let visiting = false;
 
-  // The hero section is the first thing people see: no UFO while any real part of it is on screen,
-  // and one that is already flying leaves as soon as the hero comes into view
-  const hero = document.querySelector("#top");
-  const heroOnScreen = () => {
-    if (!hero) return false;
-    const r = hero.getBoundingClientRect();
-    return r.bottom > 40 && r.top < innerHeight - 40;
+  // Is the footer scene on screen? (the red and blue UFOs only come then)
+  const footerOnScreen = () => {
+    if (!world || world.getClientRects().length === 0) return false;
+    const r = world.getBoundingClientRect();
+    return r.top < innerHeight - 80 && r.bottom > 80;
   };
 
-  function visit(kind) {
+  function visit(kind, { footer = false, job = null } = {}) {
     return new Promise((resolve) => {
       const ufo = buildUfo(kind);
       sfx("ufoHum");
-      const target = cubeTarget();
+      const target = kind === "teal" ? null : cubeTarget();
       const fromLeft = Math.random() < 0.5;
       let x = fromLeft ? -SIZE_W - 20 : innerWidth + 20;
-      let y = rand(50, 140);
+      let y = rand(50, innerHeight * 0.5); // somewhere between the top and the middle of the screen
       let vx = 0;
       let vy = 0;
       let rot = 0;
       let spin = 0;
-      let state = target ? "chase" : "cross";
+      let state = kind === "teal" ? "script" : target ? "chase" : "cross";
       let aim = 0;
       let fired = false;
       let last = performance.now();
@@ -168,8 +189,124 @@ export function setupUfo(gameText) {
       let grab = null;
       let tumbleTime = 0;
       let done = false;
+      let lastScroll = scrollY;
+      let gen = null;      // the teal UFO's job (see ufo-teal.js) and the step it is on
+      let cmd = null;
+      let carry = null;    // the cube it holds in its tractor beam
+      let tractor = null;
+      let ray = null;      // the projector ray the teal UFO shines down when it makes the hologram cube
+      const holos = [];    // its holograms
+      const cleanups = []; // what to undo when the visit ends or is interrupted (close the hologram, let the cube go)
+      const runCleanups = () => { while (cleanups.length) cleanups.pop()(); };
 
-      const finish = () => { if (done) return; done = true; ufo.remove(); resolve(); };
+      const finish = () => { if (done) return; done = true; runCleanups(); ufo.remove(); resolve(); };
+      // Grabbed, hit or broken: the job is over
+      const interrupt = () => { runCleanups(); cmd = null; gen = null; };
+
+      const sceneInfo = () => { const sr = stage.getBoundingClientRect(); return { sr, k: sr.width / stage.offsetWidth || 1 }; };
+      function releaseCarry() {
+        if (carry) { carry.handle.unbeam(); carry = null; }
+        tractor?.remove();
+        tractor = null;
+      }
+
+      // What the teal UFO's job can ask for: every step is something that takes a while, and the frame loop ticks it
+      const ctx = {
+        links,
+        messages: holoData.messages || {},
+        linkChance: holoData.linkChance ?? 0.35,
+        pos: () => ({ x: x + SIZE_W / 2, y }),
+        // fly to a point (x is the middle of the UFO); `target` may be a function when the point moves
+        // A fixed point stays where it is on the PAGE (so scrolling does not drag the UFO away from it);
+        // a function is asked again every frame (a point on the screen that moves, like a cube)
+        go(target, speed = SPEED) {
+          const pageY = typeof target === "function" ? 0 : target.y + scrollY;
+          return {
+            tick(dt) {
+              const t = typeof target === "function" ? target() : { x: target.x, y: pageY - scrollY };
+              const dx = t.x - (x + SIZE_W / 2);
+              const dy = t.y - y;
+              const dist = Math.hypot(dx, dy);
+              const step = Math.min(dist, speed * dt);
+              if (dist > 0.5) { x += (dx / dist) * step; y += (dy / dist) * step; }
+              vx = dist > 0.5 ? (dx / dist) * speed : 0;
+              return dist < 8;
+            }
+          };
+        },
+        wait(seconds) { let t = 0; return { tick(dt) { t += dt; vx = 0; return t >= seconds; } }; },
+        until(test) { return { tick(dt) { vx = 0; return test(dt); } }; },
+        hologram(content) {
+          const holo = createHologram(layer, content);
+          holos.push(holo);
+          cleanups.push(() => { holo.close(); holos.splice(holos.indexOf(holo), 1); });
+          sfx("ufoBeep");
+          return holo;
+        },
+        pickCube: () => cubeTarget(),
+        footerVisible: footerOnScreen,
+        // The projector ray: a teal beam from the UFO down to the place where the hologram cube appears
+        rayOn() {
+          ray = document.createElement("div");
+          ray.className = "ufo-ray";
+          layer.append(ray);
+          cleanups.push(() => ctx.rayOff());
+          sfx("ufoHum");
+        },
+        rayOff() {
+          const old = ray;
+          ray = null;
+          if (!old) return;
+          old.classList.add("is-closing");
+          setTimeout(() => old.remove(), 300);
+        },
+        notice: holoData.cubeNotice || "Hologram cube below!",
+        hasHologramCube: () => (stage?.holos?.length ?? 0) > 0,
+        // the teal UFO makes a hologram cube appear under it: `x` is a screen x, the cube is made at that place in the scene
+        projectCube(x) { const { sr, k } = sceneInfo(); sfx("ufoBeep"); dispatchEvent(new CustomEvent("hologram-cube", { detail: { x: (x - sr.left) / k } })); },
+        cubeCount: () => stage?.cubes?.length ?? 0,
+        view(handle) { const r = handle.cube.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top }; },
+        randomSceneX() { const { sr, k } = sceneInfo(); return clamp(sr.left + rand(60, stage.offsetWidth - 60) * k, 40, innerWidth - 40); },
+        // the UFO's top, when the cube it carries has its feet this high above the ground of the scene
+        ufoYForCubeHeight(h) { const { sr, k } = sceneInfo(); return sr.bottom - (GROUND + h + CUBE) * k - BEAM_GAP - SIZE_H + 2; },
+        attach(handle) {
+          if (handle.busy()) return false;
+          const v = ctx.view(handle);
+          carry = { handle, sx: v.x, sy: v.top, t: 0 };
+          tractor = document.createElement("div");
+          tractor.className = "ufo-tractor";
+          layer.append(tractor);
+          cleanups.push(releaseCarry);
+          sfx("ufoHum");
+          handle.speak("lifted");
+          return true;
+        },
+        detach(group) { const handle = carry?.handle; releaseCarry(); if (handle) { sfx("pop"); handle.speak(group); } },
+        takeAway() {
+          const handle = carry?.handle;
+          if (!handle?.takeAway()) return releaseCarry();
+          carry = null;
+          tractor?.remove();
+          tractor = null;
+          sfx("pop");
+        }
+      };
+      if (kind === "teal") gen = tealScript(ctx, { footer, job });
+
+      // The cube hangs under the UFO: it rises into the beam, then follows the UFO wherever it goes
+      function updateCarry(dt) {
+        carry.t += dt;
+        const e = Math.min(1, carry.t / 0.7);
+        const ease = e * e * (3 - 2 * e);
+        const ex = x + SIZE_W / 2;
+        const ey = y + SIZE_H - 2;
+        const cx = carry.sx + (ex - carry.sx) * ease;
+        const top = carry.sy + (ey + BEAM_GAP - carry.sy) * ease;
+        const { sr, k } = sceneInfo();
+        const held = carry.handle.beam((cx - sr.left) / k, (sr.bottom - top) / k - GROUND - CUBE);
+        if (!held) return releaseCarry(); // somebody grabbed it with the mouse
+        tractor.style.cssText = `left:${ex - 17}px;top:${ey}px;height:${Math.max(0, top - ey)}px`;
+      }
 
       function breakUfo() {
         if (done) return;
@@ -187,6 +324,7 @@ export function setupUfo(gameText) {
       ufo.addEventListener("pointerdown", (e) => {
         if (state === "broken" || (e.pointerType === "mouse" && e.button !== 0)) return;
         e.preventDefault();
+        interrupt();
         grab = { id: e.pointerId, offX: e.clientX - x, offY: e.clientY - y, samples: [] };
         state = "held";
         sfx("pickup");
@@ -229,15 +367,16 @@ export function setupUfo(gameText) {
         if (state !== "held") age += dt;
         if (age > 40) return finish(); // safety net
 
-        const cubeNow = state === "cross" || state === "leave" || state === "held" || state === "tumble" ? null : cubeTarget(chosen);
+        // The UFO stays where it is on the PAGE: scrolling carries it along (and it is gone once it is off screen)
+        const scrolled = scrollY - lastScroll;
+        lastScroll = scrollY;
+        if (state !== "held") y -= scrolled;
+        if (state !== "held" && state !== "tumble" && (y > innerHeight + 40 || y < -SIZE_H - 160)) return finish();
+
+        const cubeNow = state === "cross" || state === "leave" || state === "held" || state === "tumble" || state === "script" ? null : cubeTarget(chosen);
         if (cubeNow) chosen = cubeNow.handle;
-        // Scrolled back up to the hero while it is flying: it leaves at once (a UFO you are holding stays in your hand)
-        if ((state === "chase" || state === "aim" || state === "cross") && heroOnScreen()) {
-          state = "leave";
-          ufo.classList.remove("is-charging");
-        }
         // A thrown wooden box hits it: it is knocked out of the air (hard enough, and it breaks)
-        if ((state === "chase" || state === "aim" || state === "cross" || state === "leave") && stage?.crateState) {
+        if ((state === "chase" || state === "aim" || state === "cross" || state === "leave" || state === "script") && stage?.crateState) {
           const crate = stage.crateState();
           if (crate.flying) {
             const sr = stage.getBoundingClientRect();
@@ -249,6 +388,7 @@ export function setupUfo(gameText) {
               const speed = crate.speed * k;
               stage.crateApi.bounceOff();
               if (speed >= CRATE_BREAKS_UFO) return breakUfo();
+              interrupt();
               ufo.classList.remove("is-charging");
               vx = crate.vx * k * 0.9 + (crate.vx >= 0 ? 80 : -80);
               vy = -crate.vy * k * 0.9;
@@ -331,6 +471,23 @@ export function setupUfo(gameText) {
             }
           }
         }
+        if (state === "script") {
+          // The teal UFO's job: carry out one step after the other
+          for (let i = 0; i < 6 && state === "script"; i += 1) {
+            if (!cmd) {
+              const next = gen.next();
+              if (next.done) {
+                runCleanups();
+                state = "leave";
+                leaveDir = x + SIZE_W / 2 < innerWidth / 2 ? -1 : 1;
+                break;
+              }
+              cmd = next.value;
+            }
+            if (!cmd.tick(dt)) break;
+            cmd = null;
+          }
+        }
         if (state === "leave") {
           vx = leaveDir * 560;
           x += vx * dt;
@@ -338,6 +495,16 @@ export function setupUfo(gameText) {
           if (x < -SIZE_W - 40 || x > innerWidth + 40 || y < -SIZE_H - 40) return finish();
         }
 
+        if (carry) updateCarry(dt);
+        if (ray) { // from the UFO down to where the cube appears (a little above the ground of the scene)
+          const { sr, k } = sceneInfo();
+          const ex = x + SIZE_W / 2;
+          const ey = y + SIZE_H - 2;
+          const endY = sr.bottom - (GROUND + 120 + CUBE / 2) * k;
+          ray.style.cssText = `left:${(ex - 24).toFixed(1)}px;top:${ey.toFixed(1)}px;height:${Math.max(0, endY - ey).toFixed(1)}px`;
+        }
+        const holoY = y + SIZE_H + 4;
+        for (const holo of holos) holo.place(x + SIZE_W / 2, holoY);
         const bob = state === "held" || state === "tumble" ? 0 : Math.sin(age * 5) * 2;
         const angle = tilt !== null ? tilt : clamp(vx * 0.018, -14, 14);
         ufo.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + bob).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg)`;
@@ -348,16 +515,31 @@ export function setupUfo(gameText) {
     });
   }
 
+  // Every few minutes (HOLO_CUBE_EVERY) a teal UFO makes the hologram cube. This ignores the other rules: it comes wherever
+  // you are on the page, and waits only until no other UFO is flying and no popup or game is open.
+  (async function hologramCubeSchedule() {
+    for (;;) {
+      await wait(HOLO_CUBE_EVERY * 1000);
+      while (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) await wait(1000);
+      visiting = true;
+      try { await visit("teal", { footer: footerOnScreen(), job: "project" }); } finally { visiting = false; }
+    }
+  })();
+
   (async function schedule() {
     for (;;) {
       await wait(rand(MIN_WAIT, MAX_WAIT));
       // Not while the tab is in the background, a project popup or the mini-game is open, or a visit is going on
-      while (heroOnScreen()) await wait(1500); // still reading the hero: wait until they have scrolled on
       if (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) continue;
-      visiting = true;
+      // Away from the footer it is always the teal UFO; in the footer it is the teal one 1 time in 10, otherwise red or blue
+      const footer = footerOnScreen();
       const cubes = stage?.cubes?.length ?? 0;
-      const red = cubes >= 2 && Math.random() < (RED_CHANCE_BY_CUBES[cubes] ?? 1); // never red when there is only one cube
-      try { await visit(red ? "red" : "blue"); } finally { visiting = false; }
+      let kind = "teal";
+      if (footer && Math.random() >= TEAL_CHANCE_IN_FOOTER) {
+        kind = cubes >= 2 && Math.random() < (RED_CHANCE_BY_CUBES[cubes] ?? 1) ? "red" : "blue"; // never red when there is only one cube
+      }
+      visiting = true;
+      try { await visit(kind, { footer }); } finally { visiting = false; }
     }
   })();
 }

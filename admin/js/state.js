@@ -11,6 +11,8 @@ export const FILES = [
   { path: "data/learning.json", label: "Currently learning" },
   { path: "data/education.json", label: "Education" },
   { path: "data/services.json", label: "Services" },
+  { path: "data/cube.json", label: "Cubes (footer world)" },
+  { path: "data/ufo.json", label: "UFOs & holograms" },
   { path: "data/site.json", label: "Site text & SEO" }
 ];
 

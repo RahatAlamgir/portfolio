@@ -3,29 +3,49 @@
     "title": "Md Rahat Alamgir — Game & Flutter Developer",
     "description": "Portfolio of Md Rahat Alamgir, a game and Flutter developer from Dhaka building gameplay prototypes and cross-platform mobile apps."
   },
-
   "brand": {
     "mark": "RA",
     "logo": "assets/logo-circle.png",
     "name": "Rahat Alamgir",
     "homeLabel": "Rahat Alamgir — back to top"
   },
-
   "nav": [
-    { "label": "Work", "href": "#work" },
-    { "label": "AI Work", "href": "#ai-work" },
-    { "label": "Videos", "href": "#videos" },
-    { "label": "Services", "href": "#services" },
-    { "label": "Skills", "href": "#skills" },
-    { "label": "Education", "href": "#education" },
-    { "label": "Contact", "href": "#contact" }
+    {
+      "label": "Work",
+      "href": "#work"
+    },
+    {
+      "label": "AI Work",
+      "href": "#ai-work"
+    },
+    {
+      "label": "Videos",
+      "href": "#videos"
+    },
+    {
+      "label": "Services",
+      "href": "#services"
+    },
+    {
+      "label": "Skills",
+      "href": "#skills"
+    },
+    {
+      "label": "Education",
+      "href": "#education"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
   ],
-
   "header": {
     "cvLabel": "Download CV",
-    "menuCta": { "label": "Get in touch", "href": "#contact" }
+    "menuCta": {
+      "label": "Get in touch",
+      "href": "#contact"
+    }
   },
-
   "effects": {
     "heroIntro": true,
     "scrollReveal": true,
@@ -49,14 +69,31 @@
     "clickPixels": true,
     "secretGame": true
   },
-
   "stats": [
-    { "label": "Projects on Portfolio", "countCategories": ["All"], "addAiProjects": true },
-    { "label": "Game prototypes", "countCategories": ["Game Dev"] },
-    { "label": "Flutter mobile apps", "countCategories": ["Mobile"] },
-    { "label": "AI-assisted projects", "countAiProjects": true }
+    {
+      "label": "Projects on Portfolio",
+      "countCategories": [
+        "All"
+      ],
+      "addAiProjects": true
+    },
+    {
+      "label": "Game prototypes",
+      "countCategories": [
+        "Game Dev"
+      ]
+    },
+    {
+      "label": "Flutter mobile apps",
+      "countCategories": [
+        "Mobile"
+      ]
+    },
+    {
+      "label": "AI-assisted projects",
+      "countAiProjects": true
+    }
   ],
-
   "sections": {
     "work": {
       "eyebrow": "01 — Selected work",
@@ -104,14 +141,21 @@
     },
     "contact": {
       "eyebrow": "06 — Contact",
-      "title": { "before": "Have a junior role or a ", "highlight": "project", "after": " in mind?" },
+      "title": {
+        "before": "Have a junior role or a ",
+        "highlight": "project",
+        "after": " in mind?"
+      },
       "lead": "I'm looking for junior positions, internships and collaborations in game development or Flutter. I usually reply within a day.",
       "emailButton": "Email me",
       "copyButton": "Copy email",
-      "labels": { "email": "Email", "phone": "Phone", "location": "Based in" }
+      "labels": {
+        "email": "Email",
+        "phone": "Phone",
+        "location": "Based in"
+      }
     }
   },
-
   "footer": {
     "copyright": "© {year} {name}",
     "backToTop": "Back to top ↑",
@@ -131,28 +175,6 @@
     "fireLabel": "Put out or light the campfire",
     "pondLabel": "Splash the pond",
     "cvLabel": "Download my CV",
-    "cubeComments": {
-      "swim": ["Brrr! It is cold.", "I can swim!", "Splash!", "Is there a fish in here?", "Wet cube. Wet cube."],
-      "push": ["Heavy!", "Move, box.", "Pushing...", "Almost there."],
-      "ufoDown": ["Ha! Take that.", "Is it... gone?", "Not my fault.", "Wow. Somebody broke the UFO."],
-      "ufoRed": ["Run! That is the red one!", "Red UFO! Everybody hide!", "Not the red one...", "I do not like that colour."],
-      "mourn": ["Noooo!", "He was a good cube.", "Rest in pixels.", "I saw nothing.", "Not again..."],
-      "ufo": ["Uh oh.", "Is that a UFO?", "Nope. Nope. Nope.", "Please do not zap me."],
-      "avoid": ["Personal space, please.", "Go away.", "Ugh, crowds.", "Stay over there.", "Do not follow me."],
-      "teleport": ["Glitch!", "Where am I?", "Zzzt!", "Rebooting...", "Wait, what? Oh."],
-      "yap": ["Did you see that?", "I am so excited, you have no idea.", "Look look look!", "Hi hi hi hi!", "Guess what I just thought of.", "Blah blah, so anyway...", "Do you like my colour? I like my colour.", "Wait wait wait, listen.", "Is it just me or is it breezy?", "I could talk all day. And I will.", "Have you tried the trampoline? Try the trampoline!", "Hello again!", "Psst. Psst. Over here."],
-      "fast": ["Zoom!", "Catch me!", "Too slow!", "Up up up!", "Is that all you got?"],
-      "guard": ["Shield up!", "I got you!", "Not today, UFO.", "Hold still, I will cover you."],
-      "guardSelf": ["Shield on!", "Not me, you do not.", "Bubble time."],
-      "thanks": ["Thanks!", "You saved me!", "Phew!", "That was close."],
-      "hello": ["Hello!", "I am new here.", "Hi, other cube!", "What did I miss?"],
-      "bounce": ["Wheee!", "Boing boing!", "Higher!", "I can fly!"],
-      "stun": ["Ouch...", "Everything is spinning.", "That hurt a little.", "I need a minute."],
-      "grab": ["Whoa!", "Put me down!", "Hey!", "Where are we going?"],
-      "climb": ["Made it!", "The view is nice up here.", "Up we go."],
-      "kick": ["Goal!", "Nice kick.", "Mine!"],
-      "idle": ["Nice day for a walk.", "I wonder what is on the other side.", "Have you seen my well?", "Click the machine. I dare you.", "La la la."]
-    },
     "signTexts": [
       "Hi! Welcome to my little world.",
       "The machine and the well make the floating cubes. Click them!",
@@ -166,7 +188,6 @@
       "Thanks for scrolling all the way down!"
     ]
   },
-
   "ui": {
     "skipLink": "Skip to content",
     "mainNav": "Main navigation",

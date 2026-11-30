@@ -3,7 +3,7 @@
    touch screens too). */
 
 import { $ } from "../core/dom.js";
-import { openMiniGame } from "./mini-game.js";
+import { openMiniGame } from "./open-game.js";
 
 const SECRET = ["r", "a", "h", "a", "t"];
 const TAP_TARGETS = [".brand-mark", ".hero-photo img"];

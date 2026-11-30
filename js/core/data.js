@@ -8,7 +8,9 @@ const FILES = {
   services: "data/services.json",
   skills: "data/skills.json",
   education: "data/education.json",
-  learning: "data/learning.json"
+  learning: "data/learning.json",
+  cube: "data/cube.json",
+  ufo: "data/ufo.json"
 };
 
 async function loadJSON(path) {

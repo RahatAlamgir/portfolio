@@ -25,7 +25,7 @@ assets/
   icons.svg                Icon sprite (referenced by name, e.g. "github")
   logo.png (logo and tab icon), profile.jpg, CV, projects/, education/
 css/
-  main.css                 Imports everything below in order
+  (no main.css: index.html links every stylesheet below in order, so the browser loads them all at once)
   base/                    tokens (colours, fonts), reset, layout helpers,
                            motion (animations) and cursor (custom cursor)
   components/              buttons, tags, header, cards, dialog, toast, footer, footer-world, back-to-top
@@ -36,7 +36,7 @@ js/
   core/                    dom helpers, JSON loader, load-error fallback, motion entry point
   motion/                  one file per effect: reveal, glitch, typed text, cursor glow,
                            custom cursor, card tilt, count-up, nav underline, dialog close, secret mini-game,
-                           floating cubes, living cubes (more arrive over time, five at most; a killed cube is replaced by a random kind; each colour has its own character: white normal, teal teleports, red avoids, yellow talks, purple runs and jumps high, green makes a shield that comes back after a minute; cubes do not push each other), world toys (machine, well, sign, ball, lamps, chest, bird, campfire, pond), crate (the wooden box: bounces, spins, breaks, burns, and can hit), ufo (blue stuns, red kills a cube; can be thrown and broken), world-sound (footer sound effects, off until switched on)...
+                           floating cubes, living cubes (more arrive over time, five at most; a killed cube is replaced by a random kind; each colour has its own character: white normal, teal teleports, red avoids, yellow talks, purple runs and jumps high, green makes a shield that comes back after a minute; cubes do not push each other; a see-through hologram cube (made by the teal UFO) shows "AI" and "R" on its face and vanishes after a minute; each leaves its own trail when carried or thrown: white pixels, teal glitch, red fire, yellow sparkles, purple smoke, green sparks), world toys (machine, well, sign, ball, lamps, chest, bird, campfire, pond), crate (the wooden box: bounces, spins, breaks, burns, and can hit), ufo (three kinds: teal shows holograms anywhere on the page and, rarely, carries, drops or takes a cube in the footer; blue stuns and red kills a cube in the footer; all can be thrown and broken, and all scroll with the page; settings and hologram texts in data/ufo.json; cube settings and comments in data/cube.json), world-sound (footer sound effects, off until switched on)...
   components/              header, mobile menu, active nav, dialog, media, project-card, pagination, toast, footer, footer-world (pixel scene; its machine and well are where the floating background cubes come from), back-to-top
   sections/                one renderer per section
   audio/                   engine.js: tiny Web Audio sound maker (beeps and noise) shared by the game and the footer world

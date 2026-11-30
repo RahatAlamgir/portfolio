@@ -10,11 +10,6 @@ import { setupNavIndicator } from "../motion/nav-indicator.js";
 import { setupSecretGame } from "../motion/secret-game.js";
 import { setupTyped } from "../motion/typed.js";
 import { setupDialogClose } from "../motion/dialog-close.js";
-import { setupFloatingCubes } from "../motion/floating-cubes.js";
-import { setupLivingCube } from "../motion/living-cube.js";
-import { setupWorldToys } from "../motion/world-toys.js";
-import { setupUfo } from "../motion/ufo.js";
-import { setupWorldSound } from "../motion/world-sound.js";
 import { isPhone } from "./device.js";
 
 // Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
@@ -34,7 +29,7 @@ const hasHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 // Phones (and touch-first devices) get no effects at all: no animations, no floating cubes, no footer scene
 // (it is hidden in footer-world.css).
 
-export function initMotion(site) {
+export function initMotion(site, profile = {}, settings = {}) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const fx = site.effects || {};
@@ -61,10 +56,22 @@ export function initMotion(site) {
   if (on("typedText")) setupTyped();
   if (on("secretGame")) setupSecretGame(site.ui.game);
   if (on("dialogAnimations")) setupDialogClose();
-  if (on("floatingCubes")) setupFloatingCubes();
-  if (on("livingCube")) setupLivingCube();
-  if (on("worldToys")) setupWorldToys();
-  if (on("ufo")) setupUfo(site.ui.game);
-  const world = document.querySelector(".pet-world");
-  if (world && on("worldSound")) setupWorldSound(world, site.footer); // sound stays off until the visitor switches it on
+  // The footer world, the floating cubes and the UFOs are the biggest part of the code: they are downloaded after the page
+  // is shown (when the browser is idle), all at once, and then started in this order.
+  const startWorld = async () => {
+    const [floating, living, toys, ufo, sound] = await Promise.all([
+      on("floatingCubes") ? import("../motion/floating-cubes.js") : null,
+      on("livingCube") ? import("../motion/living-cube.js") : null,
+      on("worldToys") ? import("../motion/world-toys.js") : null,
+      on("ufo") ? import("../motion/ufo.js") : null,
+      on("worldSound") ? import("../motion/world-sound.js") : null
+    ]);
+    floating?.setupFloatingCubes();
+    living?.setupLivingCube(settings.cube);
+    toys?.setupWorldToys();
+    ufo?.setupUfo(site.ui.game, settings.ufo, profile);
+    const world = document.querySelector(".pet-world");
+    if (world) sound?.setupWorldSound(world, site.footer); // sound stays off until the visitor switches it on
+  };
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 300)))(startWorld, { timeout: 1500 });
 }

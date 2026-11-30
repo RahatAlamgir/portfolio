@@ -23,15 +23,16 @@
 
 import { GROUND, PLATFORM_THICK } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
+import { createTrail } from "./cube-trails.js";
 
 const SIZE = 32;          // px, width and height of the cube (see .pet in footer-world.css)
-const GRAVITY = 1500;     // px / s²
-const WALK = 60;          // px / s
+let GRAVITY = 1500;     // px / s²
+let WALK = 60;          // px / s
 const MAX_JUMP_UP = 100;  // px, highest platform it will try to reach
 const APEX_MARGIN = 34;   // px, how far above the platform a climbing jump peaks
 const MAX_AIR_SPEED = 230; // px / s, sideways speed it will allow itself in a jump
-const STUN_SPEED = 600;    // px / s, landing harder than this after being dropped stuns it (about a 120 px fall)
-const STUN_SECONDS = 2.4;
+let STUN_SPEED = 600;    // px / s, landing harder than this after being dropped stuns it (about a 120 px fall)
+let STUN_SECONDS = 2.4;
 const BOUNCE_MIN = 540;    // px / s, the weakest and the strongest bounce on the trampoline
 const BOUNCE_MAX = 780;
 const SWIM_SPEED = 26;     // px / s
@@ -40,16 +41,18 @@ const MAX_THROW = 700;     // px / s, the fastest it can be thrown
 
 // When each new cube joins, in seconds counted from when the page opened: one new cube every 40 seconds
 // (the 2nd at 40 s, the 3rd at 80 s, the 4th at 120 s, the 5th at 160 s). Five cubes is the most.
-const SPAWN_AFTER_SECONDS = [40, 80, 120, 160];
-const MAX_CUBES = 5; // never more than this many cubes at a time
-const SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this long after the last one
+let SPAWN_AFTER_SECONDS = [40, 80, 120, 160];
+let MAX_CUBES = 5; // never more than this many cubes at a time
+let SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this long after the last one
 // When a cube has been killed (by the red UFO), a new one (of a random kind that is not on screen) drops in after this long
-const REPLACE_AFTER_SECONDS = 30;
+let REPLACE_AFTER_SECONDS = 30;
 
 // The characters. White is first (it is there from the start), teal is always the second to arrive, the rest come in a random order.
 const KINDS = ["red", "teal", "yellow", "purple", "green"]; // (white has no colour class)
-const PERSONALITY = {
+let HOLO = { lifeSeconds: 60, letters: ["AI", "R"], letterEverySeconds: [4, 8], letterSeconds: 3 }; // the hologram cube (data/cube.json)
+let PERSONALITY = {
   white: {},
+  holo: { mute: true },                                                         // the hologram cube: never speaks
   teal: { teleport: [3000, 10000] },                                          // ms between teleports
   red: { avoidDistance: 150, fleeSpeed: 1.5 },                                // keeps this far from the others
   yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1 }, // talks a lot, fast
@@ -65,8 +68,13 @@ const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 function createLivingCube(world, stage, pet, registry, start = {}) {
   const cube = pet.querySelector(".pet-cube");
   const bob = pet.querySelector(".pet-bob");
-  const character = KINDS.find((k) => pet.classList.contains(`pet-${k}`)) || "white";
+  const character = pet.classList.contains("pet-holo") ? "holo" : KINDS.find((k) => pet.classList.contains(`pet-${k}`)) || "white";
   const mind = PERSONALITY[character];
+  // Listeners on the window and the document: removed again when this cube is gone (killed, taken, banished)
+  const off = [];
+  const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); off.push(() => target.removeEventListener(type, fn, opts)); };
+  const teardown = () => { while (off.length) off.pop()(); };
+  const trail = createTrail(stage, character); // what it leaves behind while it is carried or thrown (see cube-trails.js)
   if (mind.guardian) pet.classList.add("has-charge"); // shows that it still has its shield
 
   let width = stage.clientWidth; // in scene units: the scene is scaled down as a whole on small screens
@@ -85,6 +93,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   let airFrom = 0;
   let facing = 1;
   let dragging = false;          // held by the mouse
+  let keepAwake = 0;             // the cube keeps moving until this time even when the footer is off screen (it is up in the sky, in view)
+  let beamed = false;            // lifted by the teal UFO's tractor beam (its position comes from the UFO, see handle.beam)
   let thrown = false;            // in the air after being let go (only then can a landing stun it)
   let stun = 0;                  // seconds of stun left
   let grab = null;               // the pointer that is holding it
@@ -190,7 +200,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   // Now and then the cube says something (a little speech bubble); never twice within a few seconds
   function say(kind, chance = 1) {
     const list = comments[kind];
-    if (!bubble || !list?.length || Math.random() > (mind.reactChance ?? chance)) return;
+    if (mind.mute || !bubble || !list?.length || Math.random() > (mind.reactChance ?? chance)) return;
     const now = performance.now();
     if (now - lastSay < (mind.sayCooldown ?? 5000)) return;
     lastSay = now;
@@ -394,8 +404,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       facing = swimDir;
       const edge = swimDir > 0 ? pond.right - SIZE / 2 - 8 : pond.left - SIZE / 2 + 8;
       if (swimLeft <= 0 || (swimDir > 0 ? x >= edge : x <= edge)) climbOut();
-    } else if (dragging) {
-      // held by the mouse: x and height come from the pointer (see the handlers below)
+    } else if (dragging || beamed) {
+      // held by the mouse (or the tractor beam): x and height are set from outside (see the handlers below and handle.beam)
     } else if (grounded) {
       if (mode === "walk") {
         const gap = target - x;
@@ -494,7 +504,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     placeBubble();
 
     // Above the scene (held high, thrown, or falling from up there) the cube may leave the scene box
-    world.classList.toggle("is-high", dragging || height > stage.offsetHeight - GROUND - SIZE);
+    world.classList.toggle("is-high", dragging || beamed || height > stage.offsetHeight - GROUND - SIZE);
 
     // Eyes: follow the mouse when it was moved lately, otherwise look where it is going
     if (now - lastPointer > 2500) look(grounded && mode === "walk" ? facing * 2 : 0, 0);
@@ -515,6 +525,9 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     }
     bob.style.transform = `translateY(${bounce.toFixed(2)}px) rotate(${tilt.toFixed(1)}deg)`;
     pet.style.transform = `translate3d(${x.toFixed(1)}px, ${(-height).toFixed(1)}px, 0)`;
+    // The trail: while it is held, carried by the beam, or flying after a throw
+    if (dragging || beamed || (thrown && !grounded && !swimming)) trail.tick(now, x + SIZE / 2, stage.offsetHeight - GROUND - height - SIZE / 2);
+    else trail.reset();
   }
 
   function frame(now) {
@@ -522,10 +535,10 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt, now);
-    frameId = inView && !document.hidden ? requestAnimationFrame(frame) : 0;
+    frameId = (inView || now < keepAwake) && !document.hidden ? requestAnimationFrame(frame) : 0;
   }
   function wake() {
-    if (frameId || !inView || document.hidden || dead) return;
+    if (frameId || !(inView || performance.now() < keepAwake) || document.hidden || dead) return;
     last = performance.now();
     frameId = requestAnimationFrame(frame);
   }
@@ -613,7 +626,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     if (held.moved) release(held, true); // (a plain click is left to the click handler, which makes it hop)
   };
   // Scrolling the page lets go of the cube (it would otherwise jump around as the scene moves under the pointer)
-  addEventListener("scroll", () => {
+  on(window, "scroll", () => {
     if (!grab) return;
     const held = grab;
     grab = null;
@@ -627,7 +640,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     let queued = false;
     let pointer = null;
-    addEventListener("pointermove", (e) => {
+    on(window, "pointermove", (e) => {
       if (!inView) return;
       pointer = e;
       if (queued) return;
@@ -646,10 +659,10 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   }
 
   // The ball tells us when the cube kicked it; now and then it also just talks to itself
-  addEventListener("ball-kicked", (e) => { if (e.detail?.pet === pet) say("kick", 0.5); }); // only the cube that kicked it
-  addEventListener("ufo-sighted", (e) => { if (e.detail?.pet === pet && !dead) { lastSay = -1e9; say(e.detail.kind === "red" ? "ufoRed" : "ufo"); } }); // only the one it is after
+  on(window, "ball-kicked", (e) => { if (e.detail?.pet === pet) say("kick", 0.5); }); // only the cube that kicked it
+  on(window, "ufo-sighted", (e) => { if (e.detail?.pet === pet && !dead) { lastSay = -1e9; say(e.detail.kind === "red" ? "ufoRed" : "ufo"); } }); // only the one it is after
   // GREEN: when a UFO starts aiming at a cube (itself or another), it makes its one shield for that cube
-  addEventListener("ufo-aim", (e) => {
+  on(window, "ufo-aim", (e) => {
     if (!mind.guardian || !charge || dead || dragging || stun > 0 || swimming) return;
     const targetHandle = e.detail?.target;
     if (!targetHandle) return;
@@ -665,8 +678,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       targetHandle.giveShield();
     }, 250);
   });
-  addEventListener("cube-died", (e) => { if (!dead && e.detail?.pet !== pet && Math.random() < 0.5) { lastSay = -1e9; say("mourn"); } });
-  addEventListener("ufo-broken", () => { if (!dead && Math.random() < 0.4) { lastSay = -1e9; say("ufoDown", 0.8); } });
+  on(window, "cube-died", (e) => { if (!dead && e.detail?.pet !== pet && Math.random() < 0.5) { lastSay = -1e9; say("mourn"); } });
+  on(window, "ufo-broken", () => { if (!dead && Math.random() < 0.4) { lastSay = -1e9; say("ufoDown", 0.8); } });
   (async function chatter() {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, rand(...(mind.chatter ?? [18000, 34000]))));
@@ -737,7 +750,64 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     cube,
     state: () => ({ x, height, vx, facing, dragging }),
     // the UFO leaves a cube alone while it is held, stunned or swimming; a hit stuns it
-    busy: () => dragging || stun > 0 || swimming,
+    busy: () => dragging || beamed || stun > 0 || swimming,
+    // Say something from one of the comment groups (the teal UFO makes cubes say things when it lifts or drops them)
+    speak(group) { lastSay = -1e9; say(group, 1); },
+    // The teal UFO's tractor beam holds the cube at this spot: `centre` is the middle of the cube, `bottom` the height of its feet,
+    // both in scene units. Returns false when the cube cannot be held (somebody grabbed it with the mouse, or it is gone).
+    beam(centre, bottom) {
+      if (dead || dragging) return false;
+      if (!beamed) {
+        beamed = true;
+        grounded = false;
+        thrown = false;
+        plan = null;
+        airSpeed = null;
+        mode = "idle";
+        vx = vy = 0;
+        stun = 0;
+        bouncesLeft = 0;
+        swimming = false;
+        pet.classList.remove("is-swimming", "is-stunned");
+        pet.classList.add("is-grabbed");
+        wake();
+      }
+      x = clamp(centre - SIZE / 2, 0, width - SIZE);
+      height = Math.max(0, bottom);
+      pet.style.transform = `translate3d(${x.toFixed(1)}px, ${(-height).toFixed(1)}px, 0)`;
+      world.classList.add("is-high");
+      return true;
+    },
+    // The beam lets go: the cube falls (a long fall stuns it, like a drop with the mouse)
+    unbeam() {
+      if (!beamed) return;
+      beamed = false;
+      if (dragging || dead) return;
+      keepAwake = performance.now() + 8000; // let it fall all the way, even if the footer scrolled off screen
+      pet.classList.remove("is-grabbed");
+      vx = vy = 0;
+      for (const p of platforms) {
+        if (overlaps(p) && height < p.top && height + SIZE > p.top - PLATFORM_THICK) height = p.top;
+      }
+      grounded = false;
+      thrown = true;
+      surface = 0;
+      mode = "idle";
+      timer = rand(0.8, 1.6);
+      wake();
+    },
+    // The teal UFO takes the cube away. It is not killed: the same kind comes back later (see "cube-taken" in setupLivingCube).
+    // Returns false for the last cube (there is always one cube left) or one that is being held.
+    takeAway() {
+      if (dead || character === "holo" || registry.length < 2 || dragging) return false;
+      dead = true;
+      cancelAnimationFrame(frameId);
+      registry.splice(registry.indexOf(handle), 1);
+      teardown();
+      pet.remove();
+      dispatchEvent(new CustomEvent("cube-taken", { detail: { pet, kind: character } }));
+      return true;
+    },
     // A shield goes up around this cube (made by the green cube). It stays until a UFO shot hits it, or for a few seconds.
     giveShield() {
       if (dead) return;
@@ -769,7 +839,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     },
     // A hit stuns it. `flash` is the colour of whatever hit it ("blue" for the blue UFO); the box passes none.
     hit: (direction, flash = null) => {
-      if (dead || dragging || stun > 0 || swimming) return false;
+      if (dead || character === "holo" || dragging || stun > 0 || swimming) return false; // a hologram cannot be hurt
       bouncesLeft = 0;
       plan = null;
       airSpeed = null;
@@ -783,7 +853,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     },
     // The red UFO kills it: it bursts into pieces and a little ghost floats up. The last cube is never killed.
     kill() {
-      if (dead || registry.length < 2 || dragging) return false;
+      if (dead || character === "holo" || registry.length < 2 || dragging || beamed) return false; // a hologram cannot be killed
       dead = true;
       cancelAnimationFrame(frameId);
       registry.splice(registry.indexOf(handle), 1);
@@ -813,6 +883,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       drift.finished.then(() => ghost.remove(), () => ghost.remove());
       setTimeout(() => ghost.remove(), 2600);
       sfx("death");
+      teardown();
       pet.remove();
       dispatchEvent(new CustomEvent("cube-died", { detail: { pet, kind: character } }));
       return true;
@@ -820,23 +891,60 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   };
   registry.push(handle);
 
+  // The hologram cube: its face turns into a letter now and then, and after a while it glitches away
+  if (character === "holo") {
+    const letter = document.createElement("span");
+    letter.className = "pet-letter";
+    cube.append(letter);
+    const showLetterLater = () => setTimeout(() => {
+      if (dead) return;
+      letter.textContent = pickOne(HOLO.letters);
+      pet.classList.add("is-letter");
+      sfx("glitch");
+      setTimeout(() => { pet.classList.remove("is-letter"); showLetterLater(); }, HOLO.letterSeconds * 1000);
+    }, rand(...HOLO.letterEverySeconds) * 1000);
+    showLetterLater();
+    setTimeout(() => {
+      if (dead) return;
+      dead = true; // it cannot be killed, but it does go away: a glitchy dissolve, then it is gone
+      pet.classList.add("is-banishing");
+      sfx("glitch");
+      setTimeout(() => { registry.splice(registry.indexOf(handle), 1); teardown(); pet.remove(); }, 800);
+    }, HOLO.lifeSeconds * 1000);
+  }
+
   measure();
-  addEventListener("resize", measure, { passive: true });
-  document.addEventListener("visibilitychange", wake);
-  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake(); }).observe(world);
+  on(window, "resize", measure, { passive: true });
+  on(document, "visibilitychange", wake);
+  const watcher = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake(); });
+  watcher.observe(world);
+  off.push(() => watcher.disconnect());
 
   return handle;
 }
 
 /** Starts the first cube, and brings in the others as time goes by (never more than five in all). */
-export function setupLivingCube() {
+export function setupLivingCube(settings = {}) {
+  // The numbers above are the defaults; data/cube.json overrides them
+  GRAVITY = settings.gravity ?? GRAVITY;
+  WALK = settings.walkSpeed ?? WALK;
+  STUN_SPEED = settings.stunLandingSpeed ?? STUN_SPEED;
+  STUN_SECONDS = settings.stunSeconds ?? STUN_SECONDS;
+  SPAWN_AFTER_SECONDS = settings.spawnAfterSeconds ?? SPAWN_AFTER_SECONDS;
+  MAX_CUBES = settings.maxCubes ?? MAX_CUBES;
+  SHIELD_RECHARGE_SECONDS = settings.shieldRechargeSeconds ?? SHIELD_RECHARGE_SECONDS;
+  REPLACE_AFTER_SECONDS = settings.replaceAfterSeconds ?? REPLACE_AFTER_SECONDS;
+  PERSONALITY = { ...PERSONALITY, ...(settings.personality || {}) };
+  HOLO = { ...HOLO, ...(settings.hologram || {}) };
   const world = document.querySelector(".pet-world");
   const stage = world?.querySelector(".pet-stage");
   const first = world?.querySelector(".pet");
   if (!world || !stage || !first) return;
 
+  first.dataset.comments = JSON.stringify(settings.comments || {}); // what the cubes say, by situation (copied to every new cube)
   const registry = [];
   stage.cubes = registry;
+  stage.holos = []; // the hologram cubes: kept apart, so they never count as cubes (UFOs ignore them, the limit does not include them)
   const template = first.cloneNode(true); // a clean copy, for the cubes that arrive later
   createLivingCube(world, stage, first, registry);
 
@@ -865,4 +973,14 @@ export function setupLivingCube() {
   // A killed cube is replaced after a while by a new one of a RANDOM kind that is not on screen right now
   // (the one that was just killed counts too).
   addEventListener("cube-died", () => setTimeout(() => addCharacter(null), REPLACE_AFTER_SECONDS * 1000));
+  // The teal UFO projects a hologram cube (one at a time)
+  addEventListener("hologram-cube", (e) => {
+    if (stage.holos.length) return;
+    const pet = template.cloneNode(true);
+    pet.classList.add("pet-holo");
+    stage.append(pet);
+    createLivingCube(world, stage, pet, stage.holos, { x: clamp((e.detail?.x ?? 100) - 16, 0, stage.clientWidth - 32), height: 120 }).arrive();
+  });
+  // A cube the teal UFO took away comes back after the same time: the very same kind (it is not on screen any more)
+  addEventListener("cube-taken", (e) => setTimeout(() => addCharacter(e.detail.kind), REPLACE_AFTER_SECONDS * 1000));
 }

@@ -1,0 +1,211 @@
+{
+  "_about": "Settings for the cubes in the footer world. Times are in seconds. Edit and reload the page.",
+  "spawnAfterSeconds": [
+    40,
+    80,
+    120,
+    160
+  ],
+  "maxCubes": 5,
+  "replaceAfterSeconds": 30,
+  "shieldRechargeSeconds": 60,
+  "walkSpeed": 60,
+  "gravity": 1500,
+  "stunSeconds": 2.4,
+  "stunLandingSpeed": 600,
+  "personality": {
+    "white": {},
+    "teal": {
+      "teleport": [
+        3000,
+        10000
+      ]
+    },
+    "red": {
+      "avoidDistance": 150,
+      "fleeSpeed": 1.5
+    },
+    "yellow": {
+      "sayCooldown": 1000,
+      "bubbleMs": 1500,
+      "chatter": [
+        1500,
+        4000
+      ],
+      "reactChance": 1
+    },
+    "purple": {
+      "walk": 1.8,
+      "jumpUp": 190,
+      "hopBoost": 1.45
+    },
+    "green": {
+      "guardian": true
+    }
+  },
+  "comments": {
+    "swim": [
+      "Brrr! It is cold.",
+      "I can swim!",
+      "Splash!",
+      "Is there a fish in here?",
+      "Wet cube. Wet cube."
+    ],
+    "push": [
+      "Heavy!",
+      "Move, box.",
+      "Pushing...",
+      "Almost there."
+    ],
+    "ufoDown": [
+      "Ha! Take that.",
+      "Is it... gone?",
+      "Not my fault.",
+      "Wow. Somebody broke the UFO."
+    ],
+    "ufoRed": [
+      "Run! That is the red one!",
+      "Red UFO! Everybody hide!",
+      "Not the red one...",
+      "I do not like that colour."
+    ],
+    "mourn": [
+      "Noooo!",
+      "He was a good cube.",
+      "Rest in pixels.",
+      "I saw nothing.",
+      "Not again..."
+    ],
+    "ufo": [
+      "Uh oh.",
+      "Is that a UFO?",
+      "Nope. Nope. Nope.",
+      "Please do not zap me."
+    ],
+    "avoid": [
+      "Personal space, please.",
+      "Go away.",
+      "Ugh, crowds.",
+      "Stay over there.",
+      "Do not follow me."
+    ],
+    "teleport": [
+      "Glitch!",
+      "Where am I?",
+      "Zzzt!",
+      "Rebooting...",
+      "Wait, what? Oh."
+    ],
+    "yap": [
+      "Did you see that?",
+      "I am so excited, you have no idea.",
+      "Look look look!",
+      "Hi hi hi hi!",
+      "Guess what I just thought of.",
+      "Blah blah, so anyway...",
+      "Do you like my colour? I like my colour.",
+      "Wait wait wait, listen.",
+      "Is it just me or is it breezy?",
+      "I could talk all day. And I will.",
+      "Have you tried the trampoline? Try the trampoline!",
+      "Hello again!",
+      "Psst. Psst. Over here."
+    ],
+    "fast": [
+      "Zoom!",
+      "Catch me!",
+      "Too slow!",
+      "Up up up!",
+      "Is that all you got?"
+    ],
+    "guard": [
+      "Shield up!",
+      "I got you!",
+      "Not today, UFO.",
+      "Hold still, I will cover you."
+    ],
+    "guardSelf": [
+      "Shield on!",
+      "Not me, you do not.",
+      "Bubble time."
+    ],
+    "thanks": [
+      "Thanks!",
+      "You saved me!",
+      "Phew!",
+      "That was close."
+    ],
+    "hello": [
+      "Hello!",
+      "I am new here.",
+      "Hi, other cube!",
+      "What did I miss?"
+    ],
+    "lifted": [
+      "Whoa! I am flying!",
+      "Put me down!",
+      "The sky is nice up here.",
+      "Is this a tractor beam?"
+    ],
+    "dropped": [
+      "Thanks for the ride.",
+      "Phew. The ground.",
+      "That was fun. Again!",
+      "Never again."
+    ],
+    "taken": [
+      "Byeeee!",
+      "See you later...",
+      "Tell my friends I was here.",
+      "Where are we going?"
+    ],
+    "bounce": [
+      "Wheee!",
+      "Boing boing!",
+      "Higher!",
+      "I can fly!"
+    ],
+    "stun": [
+      "Ouch...",
+      "Everything is spinning.",
+      "That hurt a little.",
+      "I need a minute."
+    ],
+    "grab": [
+      "Whoa!",
+      "Put me down!",
+      "Hey!",
+      "Where are we going?"
+    ],
+    "climb": [
+      "Made it!",
+      "The view is nice up here.",
+      "Up we go."
+    ],
+    "kick": [
+      "Goal!",
+      "Nice kick.",
+      "Mine!"
+    ],
+    "idle": [
+      "Nice day for a walk.",
+      "I wonder what is on the other side.",
+      "Have you seen my well?",
+      "Click the machine. I dare you.",
+      "La la la."
+    ]
+  },
+  "hologram": {
+    "_about": "The hologram cube (made by the teal UFO in the footer): it cannot be killed or take part in chat, turns its face into a letter now and then, and vanishes after lifeSeconds.",
+    "lifeSeconds": 30,
+    "letters": [
+      "AI",
+      "R"
+    ],
+    "letterEverySeconds": [
+      4,
+      8
+    ],
+    "letterSeconds": 3
+  }
+}
