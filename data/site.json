@@ -27,6 +27,27 @@
     "menuCta": { "label": "Get in touch", "href": "#contact" }
   },
 
+  "effects": {
+    "heroIntro": true,
+    "scrollReveal": true,
+    "scrollProgressBar": true,
+    "headingGlitch": true,
+    "typedText": true,
+    "countUpNumbers": true,
+    "navUnderline": true,
+    "statusPulse": true,
+    "cardHover": true,
+    "slideAnimations": true,
+    "dialogAnimations": true,
+    "themeFade": true,
+    "backgroundDots": true,
+    "floatingCubes": true,
+    "cursorGlow": true,
+    "customCursor": true,
+    "clickPixels": true,
+    "secretGame": true
+  },
+
   "stats": [
     { "label": "Projects on Portfolio", "countCategories": ["All"], "addAiProjects": true },
     { "label": "Game prototypes", "countCategories": ["Game Dev"] },

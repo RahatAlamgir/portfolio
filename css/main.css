@@ -29,6 +29,7 @@
 @import url("sections/contact.css");
 
 @import url("base/motion.css");
+@import url("base/effects-off.css");
 @import url("base/cursor.css");
 
 @import url("responsive.css");

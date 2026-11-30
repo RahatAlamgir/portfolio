@@ -13,28 +13,42 @@ import { setupDialogClose } from "../motion/dialog-close.js";
 import { setupThemeFade } from "../motion/theme-fade.js";
 import { setupFloatingCubes } from "../motion/floating-cubes.js";
 
+// Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
+const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+/** Mark every switched-off effect on <html> as `no-fx-<name>`, so the CSS-only effects can be turned off too.
+    Call this before the page renders, so there is no flash of an effect that is off. */
+export function applyEffectFlags(effects = {}) {
+  for (const [name, value] of Object.entries(effects)) {
+    if (value === false) document.documentElement.classList.add(`no-fx-${kebab(name)}`);
+  }
+}
+
 // Cursor and click effects only exist for a mouse or trackpad. On phones and tablets they are not even downloaded.
 const hasHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-export function initMotion(ui) {
+export function initMotion(site) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.documentElement.classList.add("motion");
 
+  const fx = site.effects || {};
+  const on = (name) => fx[name] !== false;
+
   if (hasHover()) {
-    import("../motion/cursor-glow.js").then((m) => m.setupCursorGlow());
-    import("../motion/card-tilt.js").then((m) => m.setupCardTilt());
-    import("../motion/custom-cursor.js").then((m) => m.setupCustomCursor());
-    import("../motion/click-pixels.js").then((m) => m.setupClickPixels());
+    if (on("cursorGlow")) import("../motion/cursor-glow.js").then((m) => m.setupCursorGlow());
+    if (on("cardHover")) import("../motion/card-tilt.js").then((m) => m.setupCardTilt());
+    if (on("customCursor")) import("../motion/custom-cursor.js").then((m) => m.setupCustomCursor());
+    if (on("clickPixels")) import("../motion/click-pixels.js").then((m) => m.setupClickPixels());
   }
 
-  setupReveal();
-  setupProgressBar();
-  setupGlitch();
-  setupCountUp();
-  setupNavIndicator();
-  setupTyped();
-  setupSecretGame(ui.game);
-  setupDialogClose();
-  setupThemeFade();
-  setupFloatingCubes();
+  if (on("scrollReveal")) setupReveal();
+  if (on("scrollProgressBar")) setupProgressBar();
+  if (on("headingGlitch")) setupGlitch();
+  if (on("countUpNumbers")) setupCountUp();
+  if (on("navUnderline")) setupNavIndicator();
+  if (on("typedText")) setupTyped();
+  if (on("secretGame")) setupSecretGame(site.ui.game);
+  if (on("dialogAnimations")) setupDialogClose();
+  if (on("themeFade")) setupThemeFade();
+  if (on("floatingCubes")) setupFloatingCubes();
 }

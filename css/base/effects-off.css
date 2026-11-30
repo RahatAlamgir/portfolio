@@ -1,0 +1,28 @@
+/* Effects switched off in data/site.json → "effects". Each one adds `no-fx-<name>` to <html>
+   (see applyEffectFlags in js/core/motion.js). Effects that are pure JavaScript are simply not started. */
+
+/* backgroundDots */
+.no-fx-background-dots body { background-image: none; }
+
+/* heroIntro: the hero shows at once instead of rising in */
+.no-fx-hero-intro .hero-text > *,
+.no-fx-hero-intro .hero-photo,
+.no-fx-hero-intro .hero-photo::after { animation: none; }
+
+/* statusPulse */
+.no-fx-status-pulse .status-dot { animation: none; }
+
+/* typedText: the caret goes too, the first phrase stays as plain text */
+.no-fx-typed-text .hero-typed .typed-caret { display: none; }
+
+/* cardHover: no lift, tilt, image zoom or light sweep */
+.no-fx-card-hover .card:hover { transform: none; }
+.no-fx-card-hover .card:hover .card-media img { transform: none; }
+.no-fx-card-hover .card-media::after { display: none; }
+
+/* slideAnimations: the pages and projects change without sliding (see motionOn in js/core/slide.js) */
+.no-fx-slide-animations .card.enter { animation: none; }
+
+/* dialogAnimations */
+.no-fx-dialog-animations .project-dialog[open],
+.no-fx-dialog-animations .project-dialog[open]::backdrop { animation: none; }

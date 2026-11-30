@@ -2,7 +2,10 @@
    Smoothness comes from: only transform + opacity animate (compositor), images are decoded before
    anything moves, the page ignores the pointer meanwhile, and old/new content move together. */
 
-export const motionOn = () => document.documentElement.classList.contains("motion");
+export const motionOn = () => {
+  const root = document.documentElement.classList;
+  return root.contains("motion") && !root.contains("no-fx-slide-animations"); // effects.slideAnimations in site.json
+};
 
 export const EASE = "cubic-bezier(0.45, 0, 0.15, 1)"; // gentle start, soft landing
 

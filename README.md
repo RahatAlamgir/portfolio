@@ -13,7 +13,7 @@ admin/                      Private editor at /admin/ (needs a GitHub token with
                             "Assets" tab (js/assets.js): list, upload, replace, rename, delete files in assets/
   js/                       main (entry), editor (screen), fields (forms), uploads (images), github (API), auth, save, state, util
 data/
-  site.json                Page title, nav, section headings, stats, button/label text
+  site.json                Page title, nav, section headings, stats, button/label text, and "effects" (an on/off switch for every animation)
   profile.json             Name, hero text, photo, email, phone, CV, social links
   projects.json            Filters, page size, every project (each may have an icon and a screenshots list)
   ai-projects.json         AI-assisted projects (shown in their own "Built with AI tools" section)
