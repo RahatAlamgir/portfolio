@@ -1,8 +1,7 @@
 {
   "meta": {
     "title": "Md Rahat Alamgir — Game & Flutter Developer",
-    "description": "Portfolio of Md Rahat Alamgir, a game and Flutter developer from Dhaka building gameplay prototypes and cross-platform mobile apps.",
-    "themeColor": { "dark": "#0A0B0D", "light": "#F6F4EE" }
+    "description": "Portfolio of Md Rahat Alamgir, a game and Flutter developer from Dhaka building gameplay prototypes and cross-platform mobile apps."
   },
 
   "brand": {
@@ -39,11 +38,11 @@
     "cardHover": true,
     "slideAnimations": true,
     "dialogAnimations": true,
-    "themeFade": true,
     "backgroundDots": true,
     "floatingCubes": true,
     "livingCube": true,
     "worldToys": true,
+    "ufo": true,
     "cursorGlow": true,
     "customCursor": true,
     "clickPixels": true,
@@ -120,7 +119,18 @@
     "wellLabel": "Make a splash",
     "signLabel": "Read the sign",
     "ballLabel": "Play with the ball",
+    "lampLabel": "Switch the lights",
+    "crateLabel": "Move the wooden box",
+    "chestLabel": "Open the chest",
+    "birdLabel": "Say hi to the bird",
+    "fireLabel": "Put out or light the campfire",
+    "pondLabel": "Splash the pond",
+    "cvLabel": "Download my CV",
     "cubeComments": {
+      "swim": ["Brrr! It is cold.", "I can swim!", "Splash!", "Is there a fish in here?", "Wet cube. Wet cube."],
+      "push": ["Heavy!", "Move, box.", "Pushing...", "Almost there."],
+      "ufoDown": ["Ha! Take that.", "Is it... gone?", "Not my fault.", "Wow. Somebody broke the UFO."],
+      "ufo": ["Uh oh.", "Is that a UFO?", "Nope. Nope. Nope.", "Please do not zap me."],
       "bounce": ["Wheee!", "Boing boing!", "Higher!", "I can fly!"],
       "stun": ["Ouch...", "Everything is spinning.", "That hurt a little.", "I need a minute."],
       "grab": ["Whoa!", "Put me down!", "Hey!", "Where are we going?"],
@@ -133,6 +143,11 @@
       "The machine and the well make the floating cubes. Click them!",
       "Pick up the cube and drop it. Not from too high, though.",
       "The ball can be thrown. The cube likes to kick it.",
+      "Click a lamp to switch the lights.",
+      "The wooden box can be pushed. Or dragged. Or thrown.",
+      "The campfire can be put out. And lit again.",
+      "There is a fish in the pond. Wait for it.",
+      "The treasure chest on the high platform has my CV inside.",
       "Thanks for scrolling all the way down!"
     ]
   },
@@ -141,8 +156,6 @@
     "skipLink": "Skip to content",
     "mainNav": "Main navigation",
     "mobileNav": "Mobile navigation",
-    "themeToLight": "Switch to light theme",
-    "themeToDark": "Switch to dark theme",
     "menuOpen": "Open menu",
     "menuClose": "Close menu",
     "statsLabel": "At a glance",

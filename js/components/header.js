@@ -1,7 +1,6 @@
-/* Sticky header: brand, nav links, theme toggle, CV button, mobile menu. */
+/* Sticky header: brand, nav links, CV button, mobile menu. */
 
 import { el, icon } from "../core/dom.js";
-import { initThemeToggle } from "./theme.js";
 import { initMobileMenu } from "./menu.js";
 import { initActiveNav } from "./active-nav.js";
 
@@ -9,11 +8,6 @@ export function renderHeader(mount, { site, profile }) {
   const { ui, brand, nav, header } = site;
 
   const navLinks = nav.map((item) => el("a", { href: item.href, text: item.label }));
-
-  const themeButton = el("button", { className: "icon-btn", type: "button" }, [
-    icon("sun", "icon-sun"),
-    icon("moon", "icon-moon")
-  ]);
 
   const menuButton = el("button", {
     className: "icon-btn menu-btn",
@@ -39,7 +33,6 @@ export function renderHeader(mount, { site, profile }) {
       ]),
       el("nav", { className: "nav-links", "aria-label": ui.mainNav }, navLinks),
       el("div", { className: "header-actions" }, [
-        themeButton,
         el("a", {
           className: "btn btn-inverse btn-sm",
           href: profile.cv,
@@ -53,7 +46,6 @@ export function renderHeader(mount, { site, profile }) {
     mobileMenu
   );
 
-  initThemeToggle(themeButton, site);
   initMobileMenu(menuButton, mobileMenu, ui);
   initActiveNav(navLinks);
 }

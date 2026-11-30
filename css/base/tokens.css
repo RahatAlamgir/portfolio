@@ -1,4 +1,4 @@
-/* Design tokens: accent colour, dark (default) + light themes, fonts, radii */
+/* Design tokens: accent colour, the dark theme (the only one), fonts, radii */
 
 :root {
   /* Accent: change these to re-colour the whole site */
@@ -7,7 +7,7 @@
   --accent-text: #2DD4BF;
   --accent-soft: rgba(45, 212, 191, 0.14);
 
-  /* Dark theme (default) */
+  /* Dark theme */
   --bg: #0A0B0D;
   --surface: #121418;
   --surface-2: #181B20;
@@ -37,27 +37,4 @@
   --header-h: 73px;
 
   color-scheme: dark;
-}
-
-[data-theme="light"] {
-  --accent-text: #0F766E;
-  --accent-soft: #D9F4EF;
-
-  --bg: #F6F4EE;
-  --surface: #FFFDF9;
-  --surface-2: #EEEBE2;
-  --line: #E6E1D5;
-  --line-strong: #D6D0C0;
-  --text: #14130F;
-  --text-soft: #45423A;
-  --muted: #5F5B50;
-  --chip: #F0EDE4;
-  --inverse: #14130F;
-  --inverse-text: #FFFDF9;
-  --header-bg: rgba(246, 244, 238, 0.85);
-  --glass: rgba(255, 253, 249, 0.9);
-  --shadow: 0 22px 44px -24px rgba(70, 55, 25, 0.32);
-  --shadow-soft: 0 1px 2px rgba(70, 55, 25, 0.06), 0 8px 20px -12px rgba(70, 55, 25, 0.14);
-
-  color-scheme: light;
 }

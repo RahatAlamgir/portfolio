@@ -66,11 +66,6 @@
 
 .header-actions { display: flex; align-items: center; gap: 8px; }
 
-/* Theme toggle shows the icon of the theme you'll switch TO */
-.icon-moon { display: none; }
-[data-theme="light"] .icon-sun { display: none; }
-[data-theme="light"] .icon-moon { display: block; }
-
 .menu-btn { display: none; }
 .menu-btn .icon-close { display: none; }
 .menu-btn[aria-expanded="true"] .icon-open { display: none; }

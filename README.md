@@ -26,19 +26,18 @@ assets/
   logo.png (logo and tab icon), profile.jpg, CV, projects/, education/
 css/
   main.css                 Imports everything below in order
-  base/                    tokens (colours, themes, fonts), reset, layout helpers,
+  base/                    tokens (colours, fonts), reset, layout helpers,
                            motion (animations) and cursor (custom cursor)
   components/              buttons, tags, header, cards, dialog, toast, footer, footer-world, back-to-top
   sections/                hero, stats, learning, projects, ai-projects, videos, services, skills, education, contact
   responsive.css           Breakpoints + reduced motion
 js/
   main.js                  Loads the JSON, then renders each part
-  theme-init.js            Applies the saved theme before first paint
   core/                    dom helpers, JSON loader, load-error fallback, motion entry point
   motion/                  one file per effect: reveal, glitch, typed text, cursor glow,
                            custom cursor, card tilt, count-up, nav underline, dialog close, secret mini-game,
-                           floating cubes, living cube, world toys (machine, well, sign, ball)...
-  components/              header, theme toggle, mobile menu, active nav, dialog, media, project-card, pagination, toast, footer, footer-world (pixel scene; its machine and well are where the floating background cubes come from), back-to-top
+                           floating cubes, living cube, world toys (machine, well, sign, ball, lamps, chest, bird, campfire, pond), crate (the wooden box: bounces, spins, breaks, burns, and can hit), ufo (can be thrown and broken)...
+  components/              header, mobile menu, active nav, dialog, media, project-card, pagination, toast, footer, footer-world (pixel scene; its machine and well are where the floating background cubes come from), back-to-top
   sections/                one renderer per section
 ```
 

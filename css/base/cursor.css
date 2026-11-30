@@ -57,14 +57,10 @@ html:not(.has-cursor) .cursor-layer { opacity: 0; }
 .cursor-arrow path { transform-origin: 3px 2px; }
 .cursor-hand path  { transform-origin: 10.5px 1px; }
 
-/* Light theme: black border, teal fill */
-[data-theme="light"] .cursor-arrow path { fill: var(--accent); stroke: #0A0B0D; }
-
-/* Over something clickable (both themes): pointing hand, teal fill, thin black border */
+/* Over something clickable: pointing hand, teal fill, thin black border */
 .cursor-layer.is-hover .cursor-arrow { display: none; }
 .cursor-layer.is-hover .cursor-hand { display: block; }
-.cursor-hand path,
-[data-theme="light"] .cursor-hand path {
+.cursor-hand path {
   fill: var(--accent);
   stroke: #0A0B0D;
   stroke-width: 1.3;

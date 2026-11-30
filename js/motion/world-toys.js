@@ -5,6 +5,7 @@
    Only runs while the footer is on screen. */
 
 import { GROUND } from "../components/footer-world.js";
+import { setupCrate } from "./crate.js";
 
 const GRAVITY = 1500;   // px / s²
 const BOUNCE = 0.62;    // how much speed the ball keeps after a bounce
@@ -62,9 +63,87 @@ export function setupWorldToys() {
     });
   }
 
+  // ---- Lamps and the hut window: switch the lights (the sky stays dark: stars and moon are always there)
+  const lamps = [...stage.querySelectorAll(".lamp")];
+  const toggleLights = () => {
+    const lit = world.classList.toggle("is-lit");
+    for (const lamp of lamps) lamp.setAttribute("aria-pressed", String(lit));
+  };
+  for (const node of [...lamps, stage.querySelector(".h-window")]) {
+    if (node) onPress(node, () => { if (node.classList.contains("lamp")) flash(node); toggleLights(); });
+  }
+
+  // ---- The wooden box
+  const crate = stage.querySelector(".crate");
+  if (crate) setupCrate(world, stage, crate);
+
+  // ---- Treasure chest: opens to show a link to the CV, with a few sparkles
+  const chest = stage.querySelector(".chest");
+  if (chest) {
+    const link = chest.querySelector(".chest-link");
+    link?.addEventListener("click", (e) => e.stopPropagation()); // following the link must not close the chest
+    onPress(chest, (e) => {
+      if (e.target === link) return;
+      const open = chest.classList.toggle("is-open");
+      if (link) link.hidden = !open;
+      chest.setAttribute("aria-expanded", String(open));
+      if (open) sparkle(chest);
+    });
+  }
+
+  // ---- Campfire: put it out (smoke) or light it again
+  const fire = stage.querySelector(".fire");
+  if (fire) {
+    onPress(fire, () => {
+      const out = fire.classList.toggle("is-out");
+      fire.setAttribute("aria-pressed", String(!out));
+      if (!out) sparkle(fire);
+    });
+  }
+
+  // ---- Pond: click and the fish jumps, with a ripple
+  const pond = stage.querySelector(".pond");
+  if (pond) {
+    onPress(pond, () => {
+      pond.classList.remove("is-splash");
+      void pond.offsetWidth;
+      pond.classList.add("is-splash");
+      setTimeout(() => pond.classList.remove("is-splash"), 1100);
+    });
+  }
+
+  // ---- The bird in the tree flies away when you click it, and comes back a few seconds later
+  const bird = stage.querySelector(".bird.perched");
+  if (bird) {
+    onPress(bird, () => {
+      if (bird.classList.contains("is-gone")) return;
+      bird.classList.add("is-gone");
+      setTimeout(() => bird.classList.remove("is-gone"), 6500);
+    });
+  }
+
   // ---- Ball
   const ball = stage.querySelector(".ball");
   if (ball) setupBall(world, stage, ball);
+}
+
+/** A few little pixels pop up above `node`. */
+function sparkle(node) {
+  const r = node.getBoundingClientRect();
+  for (let i = 0; i < 8; i += 1) {
+    const dot = document.createElement("span");
+    dot.className = "sparkle";
+    node.append(dot);
+    const dx = rand(-22, 22);
+    const dy = rand(-46, -16);
+    const anim = dot.animate(
+      [{ transform: "translate(0, 0) scale(1)", opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0 }],
+      { duration: rand(500, 800), easing: "ease-out", delay: i * 40 }
+    );
+    anim.finished.then(() => dot.remove(), () => dot.remove());
+    setTimeout(() => dot.remove(), 1400);
+  }
+  return r;
 }
 
 function setupBall(world, stage, ball) {

@@ -170,14 +170,6 @@
 .motion .project-dialog.is-closing { animation: dialog-out 0.2s ease-in forwards; }
 .motion .project-dialog.is-closing::backdrop { animation: backdrop-out 0.2s ease-in forwards; }
 
-/* ---------- Smooth theme switch (class is added for ~0.45s by theme-fade.js) ---------- */
-.theme-fade,
-.theme-fade *,
-.theme-fade *::before,
-.theme-fade *::after {
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
-}
-
 /* ---------- Project cards appear when the filter or page changes ---------- */
 .motion .card.enter {
   animation: rise 0.5s var(--ease-out) both;

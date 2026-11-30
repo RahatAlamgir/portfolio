@@ -20,6 +20,8 @@ const STUN_SPEED = 600;    // px / s, landing harder than this after being dropp
 const STUN_SECONDS = 2.4;
 const BOUNCE_MIN = 540;    // px / s, the weakest and the strongest bounce on the trampoline
 const BOUNCE_MAX = 780;
+const SWIM_SPEED = 26;     // px / s
+const SUNK = 9;            // px, how far down in the water it floats (its feet are this far below the bank)
 const MAX_THROW = 700;     // px / s, the fastest it can be thrown
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -69,10 +71,18 @@ export function setupLivingCube() {
   try { comments = JSON.parse(pet.dataset.comments || "{}"); } catch { comments = {}; }
   let bubbleTimer = 0;
   let tramp = null;              // { left, right }: where the trampoline is, in scene units
+  const pondEl = world.querySelector(".pond");
+  let pond = null;               // { left, right }: where the pond is
+  let swimming = false;
+  let swimTime = 0;
+  let swimLeft = 0;              // seconds left in the water
+  let swimDir = 1;
+  let pondCool = 0;              // seconds before it can fall into the pond again
 
   const measure = () => {
     width = stage.clientWidth;
     tramp = trampolineEl ? { left: trampolineEl.offsetLeft, right: trampolineEl.offsetLeft + trampolineEl.offsetWidth } : null;
+    pond = pondEl ? { left: pondEl.offsetLeft, right: pondEl.offsetLeft + pondEl.offsetWidth } : null;
     platforms = [...world.querySelectorAll(".platform")].map((p) => ({
       left: p.offsetLeft,
       right: p.offsetLeft + p.offsetWidth,
@@ -80,6 +90,60 @@ export function setupLivingCube() {
     }));
     x = clamp(x, 0, width - SIZE);
   };
+
+  const overPond = () => pond && x + SIZE / 2 > pond.left + 8 && x + SIZE / 2 < pond.right - 8;
+
+  // A splash of water drops at the surface of the pond
+  function splash(strength = 1) {
+    if (!pondEl) return;
+    const cx = x + SIZE / 2;
+    const base = stage.offsetHeight - GROUND - 1; // the water surface, from the top of the scene
+    for (let i = 0; i < 8 * strength; i += 1) {
+      const drop = document.createElement("span");
+      drop.className = "splash-drop";
+      drop.style.left = `${cx - 2}px`;
+      drop.style.top = `${base - 2}px`;
+      stage.append(drop);
+      const dx = rand(-26, 26);
+      const up = rand(14, 34) * strength;
+      const anim = drop.animate(
+        [{ transform: "translate(0, 0)", opacity: 1 }, { transform: `translate(${dx * 0.6}px, ${-up}px)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px, 4px)`, opacity: 0 }],
+        { duration: rand(450, 700), easing: "ease-out" }
+      );
+      anim.finished.then(() => drop.remove(), () => drop.remove());
+      setTimeout(() => drop.remove(), 1000);
+    }
+  }
+
+  // It falls into the pond (walked in, landed in it, or was dropped in it) and swims to a bank
+  function fallIn(impact = 300) {
+    swimming = true;
+    swimTime = 0;
+    swimLeft = rand(2.6, 4.2);
+    swimDir = x + SIZE / 2 < (pond.left + pond.right) / 2 ? -1 : 1; // swims towards the nearer bank
+    if (Math.random() < 0.3) swimDir = -swimDir;
+    grounded = false;
+    vx = vy = 0;
+    plan = null;
+    airSpeed = null;
+    mode = "idle";
+    bouncesLeft = 0;
+    thrown = false;
+    surface = 0;
+    pet.classList.add("is-swimming");
+    splash(impact > 450 ? 1.5 : 1);
+    say("swim", 0.85);
+  }
+  // Out of the water: a little hop onto the bank
+  function climbOut() {
+    swimming = false;
+    pet.classList.remove("is-swimming");
+    pondCool = 4;
+    height = 0;
+    x = swimDir > 0 ? pond.right - SIZE / 2 - 6 : pond.left - SIZE / 2 + 6; // right at the edge, so the hop lands on the bank
+    jump(330, swimDir * 85);
+    splash(0.6);
+  }
 
   const overTramp = () => tramp && x + SIZE / 2 > tramp.left + 6 && x + SIZE / 2 < tramp.right - 6;
 
@@ -104,6 +168,23 @@ export function setupLivingCube() {
     const inside = clamp(wanted, 4, width - bw - 4);
     bubble.style.left = `${(inside - x).toFixed(1)}px`;
     bubble.style.setProperty("--tail", `${clamp(x + SIZE / 2 - inside - 4, 8, bw - 16).toFixed(1)}px`);
+  }
+
+  // The wooden box (js/motion/crate.js): on the same level it is solid. Walking into it pushes it; if it cannot move
+  // (the edge of the world), the cube is held back instead.
+  let lastPush = -1e9;
+  function pushCrate() {
+    const crate = stage.crateState?.();
+    if (!crate || !crate.still || Math.abs(crate.height - height) > 6) return; // a flying box does not touch the cube
+    if (!(x + SIZE > crate.x + 2 && x < crate.x + crate.size - 2)) return;
+    const crateLeftOfUs = crate.x + crate.size / 2 < x + SIZE / 2;
+    const overlap = crateLeftOfUs ? crate.x + crate.size - x : x + SIZE - crate.x; // how far they are inside each other
+    const moved = stage.crateApi.push(crateLeftOfUs ? -overlap : overlap);
+    const blocked = overlap - Math.abs(moved);
+    if (blocked > 0.01) { x += crateLeftOfUs ? blocked : -blocked; mode = "idle"; timer = rand(0.5, 1.2); }
+    const now = performance.now();
+    if (Math.abs(moved) > 0.5 && now - lastPush > 4000) say("push", 0.5);
+    if (Math.abs(moved) > 0.5) lastPush = now;
   }
 
   // Up on the trampoline: it bounces higher each time, then lands
@@ -222,7 +303,17 @@ export function setupLivingCube() {
 
   function step(dt, now) {
     if (trampCool > 0) trampCool -= dt;
-    if (dragging) {
+    if (pondCool > 0) pondCool -= dt;
+    if (swimming) {
+      // Floating at the surface, paddling to the bank, bobbing a little
+      swimTime += dt;
+      swimLeft -= dt;
+      x = clamp(x + swimDir * SWIM_SPEED * dt, 0, width - SIZE);
+      height = -SUNK + Math.sin(swimTime * 4.2) * 1.6;
+      facing = swimDir;
+      const edge = swimDir > 0 ? pond.right - SIZE / 2 - 8 : pond.left - SIZE / 2 + 8;
+      if (swimLeft <= 0 || (swimDir > 0 ? x >= edge : x <= edge)) climbOut();
+    } else if (dragging) {
       // held by the mouse: x and height come from the pointer (see the handlers below)
     } else if (grounded) {
       if (mode === "walk") {
@@ -253,7 +344,9 @@ export function setupLivingCube() {
       const moved = x;
       x = clamp(x + vx * dt, 0, width - SIZE);
       if (mode === "walk" && vx !== 0 && x === moved) { mode = "idle"; plan = null; timer = rand(0.5, 1.5); } // blocked by the edge of the world
+      pushCrate(); // the wooden box is solid: walking into it pushes it
       if (grounded && surface > 0 && !standingOn(surface)) { grounded = false; vy = 0; } // walked clear of the platform: falls
+      if (grounded && surface === 0 && stun <= 0 && pondCool <= 0 && pond && overPond()) fallIn(0); // walked into the pond
       if (grounded && surface === 0 && stun <= 0 && trampCool <= 0 && overTramp()) { // stepped onto the trampoline
         bouncesLeft = 2 + Math.floor(Math.random() * 4);
         say("bounce", 0.8);
@@ -287,7 +380,10 @@ export function setupLivingCube() {
         if (landAt !== null) {
           const impact = -vy; // how hard it came down
           height = landAt;
-          if (landAt === 0 && overTramp() && (bouncesLeft > 0 || thrown)) {
+          if (landAt === 0 && pond && overPond() && pondCool <= 0) {
+            // Landed in the pond: it falls in, no stun
+            fallIn(impact);
+          } else if (landAt === 0 && overTramp() && (bouncesLeft > 0 || thrown)) {
             // The trampoline: no stun, just a bigger bounce, a few times
             if (bouncesLeft === 0) { bouncesLeft = 2 + Math.floor(Math.random() * 4); say("bounce", 0.8); }
             bouncesLeft -= 1;
@@ -327,6 +423,9 @@ export function setupLivingCube() {
       const [a, b] = [grab?.samples[0], grab?.samples[grab.samples.length - 1]];
       const speed = a && b && b.t > a.t ? (b.x - a.x) / ((b.t - a.t) / 1000) : 0;
       tilt = clamp(-speed * 0.025, -14, 14); // it swings as you carry it
+    } else if (swimming) {
+      bounce = Math.sin(swimTime * 4.2 + 1) * 1.2;
+      tilt = Math.sin(swimTime * 3) * 5; // paddling
     } else if (stun > 0) {
       tilt = Math.sin(now / 1000 * 18) * 7 * Math.min(1, stun / 1.2); // wobbles, less and less
     } else if (grounded) {
@@ -383,7 +482,8 @@ export function setupLivingCube() {
       vx = vy = 0;
       stun = 0;
       bouncesLeft = 0;
-      pet.classList.remove("is-stunned");
+      swimming = false; // fished out of the pond
+      pet.classList.remove("is-swimming", "is-stunned");
       pet.classList.add("is-grabbed");
       say("grab", 0.5);
       wake();
@@ -463,6 +563,8 @@ export function setupLivingCube() {
 
   // The ball tells us when the cube kicked it; now and then it also just talks to itself
   addEventListener("ball-kicked", () => say("kick", 0.5));
+  addEventListener("ufo-sighted", () => { lastSay = -1e9; say("ufo"); });
+  addEventListener("ufo-broken", () => { lastSay = -1e9; say("ufoDown", 0.8); });
   (async function chatter() {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, rand(18000, 34000)));
@@ -472,6 +574,22 @@ export function setupLivingCube() {
 
   // Lets the ball (js/motion/world-toys.js) know where the cube is, so the cube can kick it
   stage.cubeState = () => ({ x, height, vx, facing, dragging });
+
+  // The UFO (js/motion/ufo.js): it leaves the cube alone while it is held or already stunned, and a hit stuns it
+  stage.cubeApi = {
+    busy: () => dragging || stun > 0 || swimming,
+    hit: (direction) => {
+      if (dragging || stun > 0 || swimming) return false;
+      bouncesLeft = 0;
+      plan = null;
+      airSpeed = null;
+      stunned();
+      if (grounded) { grounded = false; vy = 340; vx = direction * 90; } // the hit throws it up a little
+      pet.classList.add("is-zapped");
+      setTimeout(() => pet.classList.remove("is-zapped"), 350);
+      return true;
+    }
+  };
 
   measure();
   addEventListener("resize", measure, { passive: true });

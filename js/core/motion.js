@@ -10,10 +10,10 @@ import { setupNavIndicator } from "../motion/nav-indicator.js";
 import { setupSecretGame } from "../motion/secret-game.js";
 import { setupTyped } from "../motion/typed.js";
 import { setupDialogClose } from "../motion/dialog-close.js";
-import { setupThemeFade } from "../motion/theme-fade.js";
 import { setupFloatingCubes } from "../motion/floating-cubes.js";
 import { setupLivingCube } from "../motion/living-cube.js";
 import { setupWorldToys } from "../motion/world-toys.js";
+import { setupUfo } from "../motion/ufo.js";
 import { isPhone } from "./device.js";
 
 // Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
@@ -60,8 +60,8 @@ export function initMotion(site) {
   if (on("typedText")) setupTyped();
   if (on("secretGame")) setupSecretGame(site.ui.game);
   if (on("dialogAnimations")) setupDialogClose();
-  if (on("themeFade")) setupThemeFade();
   if (on("floatingCubes")) setupFloatingCubes();
   if (on("livingCube")) setupLivingCube();
   if (on("worldToys")) setupWorldToys();
+  if (on("ufo")) setupUfo(site.ui.game);
 }

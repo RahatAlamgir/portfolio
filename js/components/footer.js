@@ -4,7 +4,7 @@ import { el, fmt } from "../core/dom.js";
 import { createFooterWorld, layoutFooterWorld } from "./footer-world.js";
 
 export function renderFooter(mount, { site, profile }) {
-  const world = createFooterWorld(site.footer);
+  const world = createFooterWorld(site.footer, profile.cv);
   mount.replaceChildren(
     // The scene is a <div>, so `#site-footer > span` is still the copyright line (see js/core/admin-link.js)
     world,

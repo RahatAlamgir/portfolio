@@ -1,0 +1,82 @@
+/* The red UFO that visits the screen (js/motion/ufo.js). Drawn from plain shapes, like the rest of the footer world. */
+
+.ufo-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ufo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 34px;
+  will-change: transform;
+  pointer-events: auto; /* the UFO can be grabbed and thrown (the layer around it ignores the mouse) */
+  cursor: grab;
+  touch-action: none;
+}
+.ufo.is-held { cursor: grabbing; }
+.ufo.is-held .ufo-body { box-shadow: inset 0 -4px 0 #b91c1c, 0 6px 22px rgba(239, 68, 68, 0.75); }
+.ufo > * { position: absolute; display: block; }
+.ufo-dome {
+  left: 18px; top: 0;
+  width: 20px; height: 13px;
+  border-radius: 10px 10px 0 0;
+  background: #fecaca;
+  box-shadow: inset -3px 0 0 #fca5a5;
+}
+.ufo-body {
+  left: 0; top: 10px;
+  width: 56px; height: 14px;
+  border-radius: 7px;
+  background: #ef4444;
+  box-shadow: inset 0 -4px 0 #b91c1c, 0 4px 14px rgba(239, 68, 68, 0.45);
+}
+.ufo-lights { left: 0; top: 14px; width: 56px; height: 4px; }
+.ufo-lights i {
+  position: absolute;
+  top: 0;
+  width: 4px; height: 4px;
+  background: #fde047;
+  animation: ufo-blink 0.6s steps(1) infinite;
+}
+.ufo-lights i:nth-child(1) { left: 11px; }
+.ufo-lights i:nth-child(2) { left: 26px; animation-delay: 0.2s; }
+.ufo-lights i:nth-child(3) { left: 41px; animation-delay: 0.4s; }
+@keyframes ufo-blink { 50% { opacity: 0.2; } }
+.ufo-emitter {
+  left: 24px; top: 24px;
+  width: 8px; height: 6px;
+  background: #7f1d1d;
+  border-radius: 0 0 3px 3px;
+}
+.ufo.is-charging .ufo-emitter {
+  background: #ff5a5a;
+  box-shadow: 0 0 12px 5px rgba(255, 59, 59, 0.85);
+  animation: ufo-charge 0.2s steps(1) infinite;
+}
+@keyframes ufo-charge { 50% { box-shadow: 0 0 6px 2px rgba(255, 59, 59, 0.6); } }
+
+.ufo-laser {
+  position: absolute;
+  height: 4px;
+  background: #ff3b3b;
+  border-radius: 2px;
+  box-shadow: 0 0 10px 3px rgba(255, 59, 59, 0.8);
+  transform-origin: 0 50%;
+}
+.ufo-spark { position: absolute; background: #ff4d4d; }
+.ufo-flash {
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fde047 30%, rgba(239, 68, 68, 0.6) 60%, transparent 72%);
+}
+
+/* The cube flashes red for a moment when it is hit */
+.pet.is-zapped .pet-cube { background: #ff8a8a; box-shadow: 0 0 18px #ff3b3b; }
