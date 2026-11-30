@@ -22,7 +22,7 @@ export function projectCard(project, ui, onOpen) {
       tagList(project.tags),
       el("div", { className: "card-links" }, [
         externalLink(project.repo, null, [icon("code"), ui.sourceCode]),
-        project.youtube ? externalLink(project.youtube, null, [icon("youtube"), ui.watchDemo]) : null,
+        project.youtube ? externalLink(project.youtube, "card-demo", [icon("youtube"), ui.watchDemo]) : null,
         el("button", {
           type: "button",
           className: "details-btn",

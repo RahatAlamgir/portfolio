@@ -12,6 +12,9 @@ html {
 body {
   margin: 0;
   background: var(--bg);
+  /* Soft dot grid behind the whole page */
+  background-image: radial-gradient(color-mix(in srgb, var(--line-strong) 55%, transparent) 1px, transparent 1.5px);
+  background-size: 28px 28px;
   color: var(--text);
   font-family: var(--font-body);
   font-size: 16px;

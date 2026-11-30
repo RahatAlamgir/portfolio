@@ -39,6 +39,16 @@
   letter-spacing: 0.5px;
 }
 
+/* Picture logo instead of the lettered square */
+.brand-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: none;
+  object-fit: contain;
+}
+
 .nav-links {
   display: flex;
   gap: 4px;

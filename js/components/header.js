@@ -31,7 +31,10 @@ export function renderHeader(mount, { site, profile }) {
   mount.replaceChildren(
     el("div", { className: "container header-row" }, [
       el("a", { className: "brand", href: "#top", "aria-label": brand.homeLabel }, [
-        el("span", { className: "brand-mark", "aria-hidden": "true", text: brand.mark }),
+        // Logo picture when brand.logo is set, otherwise the letters in brand.mark
+        brand.logo
+          ? el("img", { className: "brand-mark brand-logo", src: brand.logo, alt: "", width: 28, height: 28 })
+          : el("span", { className: "brand-mark", "aria-hidden": "true", text: brand.mark }),
         el("span", { text: brand.name })
       ]),
       el("nav", { className: "nav-links", "aria-label": ui.mainNav }, navLinks),

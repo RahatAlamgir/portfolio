@@ -7,6 +7,7 @@
 
   "brand": {
     "mark": "RA",
+    "logo": "assets/logo-circle.png",
     "name": "Rahat Alamgir",
     "homeLabel": "Rahat Alamgir — back to top"
   },
@@ -27,7 +28,7 @@
   },
 
   "stats": [
-    { "label": "Projects on Portfolio", "countCategories": ["All"] },
+    { "label": "Projects on Portfolio", "countCategories": ["All"], "addAiProjects": true },
     { "label": "Game prototypes", "countCategories": ["Game Dev"] },
     { "label": "Flutter mobile apps", "countCategories": ["Mobile"] },
     { "label": "AI-assisted projects", "countAiProjects": true }

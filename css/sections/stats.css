@@ -26,3 +26,11 @@
   line-height: 1;
   letter-spacing: -0.02em;
 }
+
+/* Phones: keep all four numbers in one row */
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stats > div { padding: 16px 8px; align-items: center; text-align: center; }
+  .stats dt { margin-top: 6px; font-size: 11px; line-height: 1.25; }
+  .stats dd { font-size: 26px; }
+}

@@ -73,20 +73,7 @@
   animation: caret-blink 1s steps(1) infinite;
 }
 
-/* ---------- Backdrop: hero dot grid + cursor glow ---------- */
-.motion .hero { position: relative; isolation: isolate; }
-.motion .hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(var(--line-strong) 1px, transparent 1.5px);
-  background-size: 28px 28px;
-  opacity: 0.55;
-  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 100%);
-}
+/* ---------- Backdrop: cursor glow (the dot grid is on the page background, see reset.css) ---------- */
 
 /* One small glow that follows the pointer behind the whole page. It is moved with
    `transform` only (compositor), so mouse movement never repaints the page. */
@@ -136,22 +123,24 @@
 .motion .glitch-word.is-glitching::before { animation: glitch-a 0.42s steps(1, end) both; }
 .motion .glitch-word.is-glitching::after  { animation: glitch-b 0.42s steps(1, end) both; }
 
-/* ---------- Project cards: tilt + light sweep over the image ---------- */
-.motion .card:hover {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
-  transition: transform 0.12s ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.motion .card-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
-  transform: translateX(-120%);
-}
-.motion .card:hover .card-media::after {
-  transform: translateX(120%);
-  transition: transform 0.9s var(--ease-out);
+/* ---------- Project cards: tilt + light sweep over the image (mouse only; touch screens have no hover) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .motion .card:hover {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+    transition: transform 0.12s ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .motion .card-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+    transform: translateX(-120%);
+  }
+  .motion .card:hover .card-media::after {
+    transform: translateX(120%);
+    transition: transform 0.9s var(--ease-out);
+  }
 }
 
 /* ---------- Sliding nav underline ---------- */

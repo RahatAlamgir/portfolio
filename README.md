@@ -23,7 +23,7 @@ data/
   learning.json            "Currently learning" strip (topic, detail, progress 0-100)
 assets/
   icons.svg                Icon sprite (referenced by name, e.g. "github")
-  favicon.svg, profile.jpg, CV, projects/, education/
+  logo.png (logo and tab icon), profile.jpg, CV, projects/, education/
 css/
   main.css                 Imports everything below in order
   base/                    tokens (colours, themes, fonts), reset, layout helpers,
