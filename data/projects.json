@@ -36,7 +36,8 @@
         "Material 3"
       ],
       "repo": "https://github.com/RahatAlamgir/crafty_bay",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Real-Time Location Tracker",
@@ -61,7 +62,8 @@
         "Google Maps API"
       ],
       "repo": "https://github.com/RahatAlamgir/real_time_location_tracker",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Flappy Bird Clone",
@@ -88,7 +90,8 @@
         "Parallax"
       ],
       "repo": "https://github.com/RahatAlamgir/flappy_bird",
-      "youtube": "https://youtube.com/shorts/QBKQ3Z4OK9U"
+      "youtube": "https://youtube.com/shorts/QBKQ3Z4OK9U",
+      "release": ""
     },
     {
       "title": "Third-Person Shooter",
@@ -113,7 +116,8 @@
         "Starter Assets"
       ],
       "repo": "https://github.com/RahatAlamgir/Third-person-shooter-prototype",
-      "youtube": "https://youtu.be/QGNqRSfj12A"
+      "youtube": "https://youtu.be/QGNqRSfj12A",
+      "release": ""
     },
     {
       "title": "Task Manager",
@@ -138,7 +142,8 @@
         "REST API"
       ],
       "repo": "https://github.com/RahatAlamgir/task_manager",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "2D Action Platformer",
@@ -158,7 +163,8 @@
         "2D"
       ],
       "repo": "https://github.com/RahatAlamgir/action-platformer",
-      "youtube": "https://youtu.be/28O3mSs0PSc"
+      "youtube": "https://youtu.be/28O3mSs0PSc",
+      "release": ""
     },
     {
       "title": "Expense Tracker",
@@ -183,7 +189,8 @@
         "Layer architecture"
       ],
       "repo": "https://github.com/RahatAlamgir/personal_expense_tracker_app",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Calorie Tracker",
@@ -206,7 +213,8 @@
         "Layer architecture"
       ],
       "repo": "https://github.com/RahatAlamgir/calorie_tracking_app.git",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Contact Manager",
@@ -230,7 +238,8 @@
         "sqflite"
       ],
       "repo": "https://github.com/RahatAlamgir/contact_management_app",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "RideSchedule",
@@ -250,7 +259,8 @@
         "SQLite"
       ],
       "repo": "https://github.com/RahatAlamgir/RideSchedule",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Pac-Man",
@@ -271,7 +281,8 @@
         "Arcade"
       ],
       "repo": "https://github.com/RahatAlamgir/Pac-man",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Mini C-to-Assembly Compiler",
@@ -298,7 +309,8 @@
         "Assembly"
       ],
       "repo": "https://github.com/RahatAlamgir/Mini-Compiler",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Analog Clock",
@@ -317,7 +329,8 @@
         "OpenGL"
       ],
       "repo": "https://github.com/RahatAlamgir/AnalogClock",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     }
   ]
 }

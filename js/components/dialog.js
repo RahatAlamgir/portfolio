@@ -128,10 +128,12 @@ export function createProjectDialog(dialog, ui) {
         el("div", {}, [el("p", { className: "label", text: ui.dialogStack }), tagList(project.tags)])
       ]),
       el("div", { className: "btn-row" }, [
-        externalLink(project.repo, "btn btn-accent", [icon("code"), ui.viewSource]),
+        project.release ? externalLink(project.release, "btn btn-accent", [icon("download"), ui.downloadApp]) : null,
+        externalLink(project.repo, project.release ? "btn btn-outline" : "btn btn-accent", [icon("code"), ui.viewSource]),
         project.youtube ? externalLink(project.youtube, "btn btn-outline", [icon("youtube"), ui.watchOnYoutube]) : null
       ])
     );
+    if (project.release) body.append(el("p", { className: "dialog-release-note", text: ui.releaseNote }));
   }
 
   /** Open a project; pass the visible list so the arrows can step through it. */

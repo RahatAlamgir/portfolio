@@ -37,34 +37,36 @@
         "AI-assisted"
       ],
       "repo": "https://github.com/RahatAlamgir/Flash-Editor-Rust",
-      "youtube": ""
+      "youtube": "",
+      "release": "https://github.com/RahatAlamgir/Flash-Editor-Rust/releases/latest"
     },
     {
       "title": "Flash Video",
-      "kind": "Rust · Tauri · Windows desktop app",
+      "kind": "Rust · Windows desktop app",
       "categories": [
         "AI-assisted"
       ],
       "image": "assets/projects/flashVideo.webp",
       "screenshots": [],
       "icon": "assets/icons/flashVideo.webp",
-      "description": "A fast desktop video editor with a multi-track timeline, text, pictures and MP4 / MKV export.",
-      "longDescription": "A desktop video editor for Windows built with Rust, Tauri and TypeScript (version 0.1). I designed the features and tested it; AI coding tools wrote much of the code.",
+      "description": "A fast video editor with a multi-track timeline, text, shapes, keyframes and AI cut-out.",
+      "longDescription": "A video editor for Windows written in Rust, about 20,000 lines, released as v1.0.0 with a small installer. I designed the features and tested every version; AI coding tools wrote much of the code.",
       "highlights": [
-        "Media library, preview player and multi-track timeline",
-        "Free clip placement, trimming, splitting, snapping and undo / redo",
-        "Text and pictures with enter and leave animations",
-        "Export to MP4 or MKV through FFmpeg with size, frame rate and quality options"
+        "Media library, preview and a multi-track timeline with snapping, split, trim and 20-step undo",
+        "Text, 13 shapes and pictures, with shadow, glow, outline and keyframes",
+        "AI cut-out of people and products, green-screen key and enhance",
+        "Export to MP4 or MKV with size, frame rate, quality and CPU / NVIDIA / Intel / AMD encoders",
+        "Saves silently and offers to restore your last session after a crash"
       ],
       "tags": [
         "Rust",
-        "Tauri",
-        "TypeScript",
         "FFmpeg",
+        "AI cut-out",
         "AI-assisted"
       ],
-      "repo": "https://github.com/RahatAlamgir/Flash-Video",
-      "youtube": ""
+      "repo": "https://github.com/RahatAlamgir/Flash-Video-Rust",
+      "youtube": "",
+      "release": "https://github.com/RahatAlamgir/Flash-Video-Rust/releases/latest"
     },
     {
       "title": "Lost Forest",
@@ -108,7 +110,8 @@
         "AI-assisted"
       ],
       "repo": "https://github.com/RahatAlamgir/Lost-Forest",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Python Mini Games",
@@ -132,7 +135,8 @@
         "AI-assisted"
       ],
       "repo": "https://github.com/RahatAlamgir/Python-Mini-Games",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     },
     {
       "title": "Python Utility Tools",
@@ -163,7 +167,8 @@
         "AI-assisted"
       ],
       "repo": "https://github.com/RahatAlamgir/Python-Mini-Project",
-      "youtube": ""
+      "youtube": "",
+      "release": ""
     }
   ]
 }
