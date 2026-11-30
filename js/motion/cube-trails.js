@@ -72,6 +72,7 @@ export function createTrail(stage, kind) {
   return {
     /** `cx`, `cy`: the middle of the cube in scene units (from the top left of the scene) */
     tick(now, cx, cy) {
+      if (document.documentElement.classList.contains("lite")) return; // the page was slow: no trails
       if (lastX !== null && Math.hypot(cx - lastX, cy - lastY) < MIN_MOVE) return;
       if (now - lastTime < EVERY_MS) return;
       lastTime = now;

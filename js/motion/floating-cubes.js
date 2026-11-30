@@ -71,8 +71,8 @@ export function setupFloatingCubes() {
   let running = false;
   let last = 0;
   function frame(now) {
-    // A phone (or a window that became phone-sized): no cubes at all
-    if (phone.matches) {
+    // A phone (or a window that became phone-sized), or lite mode (the page was slow): no cubes at all
+    if (phone.matches || document.documentElement.classList.contains("lite")) {
       for (const node of nodes.values()) node.remove();
       nodes.clear();
       layer.hidden = true;

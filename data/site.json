@@ -67,7 +67,8 @@
     "cursorGlow": true,
     "customCursor": true,
     "clickPixels": true,
-    "secretGame": true
+    "secretGame": true,
+    "autoLiteMode": true
   },
   "stats": [
     {

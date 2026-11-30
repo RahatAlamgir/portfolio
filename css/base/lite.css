@@ -1,0 +1,20 @@
+/* LITE MODE (js/motion/performance-guard.js): the page was running slowly, so the decorative extras are switched off.
+   The floating cubes and the cube trails stop in their scripts. */
+
+/* Blurred glass is the most expensive thing a graphics card draws: use plain backgrounds instead */
+html.lite .site-header,
+html.lite .back-to-top,
+html.lite .photo-caption,
+html.lite .project-dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.lite .site-header { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+
+html.lite .cube-layer,
+html.lite .cursor-glow { display: none; }
+
+/* The scenery of the footer world stops moving (the cubes, UFOs and toys keep working: they are scripts) */
+html.lite .pet-world *:not(.pet):not(.pet *) { animation-play-state: paused; }
+html.lite .pet-eye { animation: none; }
+html.lite .pet.pet-teal .pet-cube { animation: none; }

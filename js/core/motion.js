@@ -40,6 +40,7 @@ export function initMotion(site, profile = {}, settings = {}) {
     return;
   }
   document.documentElement.classList.add("motion");
+  if (on("autoLiteMode")) import("../motion/performance-guard.js").then((m) => m.watchPerformance()); // slow page: turn the extras off by itself
 
   if (hasHover()) {
     if (on("cursorGlow")) import("../motion/cursor-glow.js").then((m) => m.setupCursorGlow());
