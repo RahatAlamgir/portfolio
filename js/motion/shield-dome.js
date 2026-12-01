@@ -68,7 +68,8 @@ export function setupShieldDome(settings = {}) {
     const dome = document.createElement("span");
     dome.className = "shield-dome";
     const r = cfg.radius;
-    dome.style.cssText = `width:${r * 2}px;height:${r * 2}px`;
+    const centre = machine.h + MACHINE_H / 2;
+    dome.style.cssText = `left:${(machine.x + MACHINE_W / 2 - r).toFixed(1)}px;top:${sceneTop(centre, r).toFixed(1)}px;width:${r * 2}px;height:${r * 2}px`;
     stage.append(dome);
     machine.dome = dome;
     machine.node.classList.add("is-on");

@@ -10,7 +10,7 @@
    Every UFO stays where it is on the PAGE: when you scroll, it scrolls with the page (and is gone once it is off screen).
 
    You can grab the UFO with the mouse and throw it. Let it go gently and its engines catch it; fling it hard
-   into the edge of the screen (or drop it from high up) and it breaks. Breaking the RED one opens the hidden mini-game.
+   into the edge of the screen (or drop it from high up) and it breaks. Breaking the RED one leaves a red arcade machine (arcade.js): clicking it opens the hidden mini-game.
    Skipped for reduced-motion visitors and on phones (see motion.js). */
 
 import { openMiniGame } from "./open-game.js";
@@ -136,7 +136,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
     }
   }
 
-  // The UFO breaks: a flash and a shower of red pieces. Then the hidden mini-game opens.
+  // The UFO breaks: a flash and a shower of red pieces. A red one leaves an arcade machine (see breakUfo).
   function explode(cx, cy, kind) {
     const flash = document.createElement("div");
     flash.className = "ufo-flash";
@@ -170,6 +170,19 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
     const r = world.getBoundingClientRect();
     return r.top < innerHeight - 80 && r.bottom > 80;
   };
+
+  // The platforms and the ground of the footer scene, as rectangles on the screen (empty when the footer is off screen)
+  function solidRects() {
+    if (!footerOnScreen()) return [];
+    const sr = stage.getBoundingClientRect();
+    const k = sr.width / stage.offsetWidth || 1;
+    const list = [{ left: sr.left, right: sr.right, top: sr.bottom - GROUND * k, bottom: sr.bottom + 400 }]; // the ground
+    for (const platform of world.querySelectorAll(".platform")) {
+      const r = platform.getBoundingClientRect();
+      if (r.width > 0) list.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return list;
+  }
 
   function visit(kind, { footer = false, job = null } = {}) {
     return new Promise((resolve) => {
@@ -327,7 +340,10 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
         if (kind === "blue") dispatchEvent(new CustomEvent("weapon-drop", { detail: { x: x + SIZE_W / 2, y: y + SIZE_H / 2 } })); // a broken blue UFO drops a weapon (weapons.js)
         if (kind === "red") {
           dispatchEvent(new CustomEvent("ufo-broken")); // the cubes have something to say about it
-          setTimeout(() => { if (!document.querySelector(".game-overlay")) openMiniGame(gameText); }, 900); // only the red one opens the game
+          // A broken red UFO leaves a red arcade machine (arcade.js): clicking it opens the hidden game. If the arcade
+          // is switched off (no one handles the event), the game opens straight away, as it used to.
+          const handled = !dispatchEvent(new CustomEvent("arcade-drop", { cancelable: true, detail: { x: x + SIZE_W / 2, y: y + SIZE_H / 2 } }));
+          if (!handled) setTimeout(() => { if (!document.querySelector(".game-overlay")) openMiniGame(gameText); }, 900);
         }
         finish();
       }
@@ -432,6 +448,21 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
           if (x > innerWidth - SIZE_W) { impact = Math.max(impact, vx); x = innerWidth - SIZE_W; vx = -Math.abs(vx) * 0.45; }
           if (y < 0) { impact = Math.max(impact, -vy); y = 0; vy = Math.abs(vy) * 0.45; }
           if (y > innerHeight - SIZE_H) { impact = Math.max(impact, vy); y = innerHeight - SIZE_H; vy = -Math.abs(vy) * 0.45; }
+          // The platforms and the ground of the footer scene are solid too: a UFO thrown at them bounces, or breaks when it is fast
+          let knocked = false;
+          for (const solid of solidRects()) {
+            if (x + SIZE_W <= solid.left || x >= solid.right || y + SIZE_H <= solid.top || y >= solid.bottom) continue;
+            // push it out on the side it went in from (the smallest overlap)
+            const sides = [[x + SIZE_W - solid.left, "left"], [solid.right - x, "right"], [y + SIZE_H - solid.top, "top"], [solid.bottom - y, "bottom"]].sort((a, b) => a[0] - b[0]);
+            const [depth, side] = sides[0];
+            if (side === "top") { y -= depth; impact = Math.max(impact, vy); vy = -Math.abs(vy) * 0.45; }
+            else if (side === "bottom") { y += depth; impact = Math.max(impact, -vy); vy = Math.abs(vy) * 0.45; }
+            else if (side === "left") { x -= depth; impact = Math.max(impact, vx); vx = -Math.abs(vx) * 0.45; }
+            else { x += depth; impact = Math.max(impact, -vx); vx = Math.abs(vx) * 0.45; }
+            spin *= 0.6;
+            knocked = true;
+          }
+          if (knocked && impact > 250 && impact <= BREAK_SPEED) sfx("thunk");
           if (impact > BREAK_SPEED) return breakUfo();
 
           // Its engines catch it if it is not going too fast

@@ -147,5 +147,9 @@
     "_about": "The shield bubble machine a broken teal UFO drops (when the footer is on screen): a cube inside its bubble (radius in px) cannot be attacked by a UFO while the machine stands still. It switches off after lifeSeconds.",
     "lifeSeconds": 30,
     "radius": 130
+  },
+  "arcade": {
+    "_about": "The red arcade machine a broken red UFO leaves behind: click it to open the hidden game, drag it around. It breaks when it lands faster than breakSpeed (px per second; about 190 px of falling). Only one at a time.",
+    "breakSpeed": 760
   }
 }

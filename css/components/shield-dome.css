@@ -3,6 +3,7 @@
 .shield-machine {
   position: absolute;
   left: 0;
+  animation: shield-machine-in 0.3s ease-out;
   bottom: var(--ground);
   z-index: 3;
   width: 26px;
@@ -19,6 +20,7 @@
 .shield-machine .m-ring { left: 50%; top: 4px; width: 20px; height: 4px; margin-left: -10px; border-radius: 50%; border: 1px solid rgba(153, 246, 228, 0.85); }
 .shield-machine.is-on .m-orb { box-shadow: 0 0 14px 4px rgba(94, 234, 212, 0.95); animation: orb-pulse 0.9s ease-in-out infinite alternate; }
 .shield-machine.is-on .m-ring { animation: ring-spin 1.2s linear infinite; }
+@keyframes shield-machine-in { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
 @keyframes orb-pulse { to { transform: scale(1.18); } }
 @keyframes ring-spin { 50% { transform: scaleX(0.4); } }
 

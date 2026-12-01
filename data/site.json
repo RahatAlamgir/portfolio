@@ -65,6 +65,7 @@
     "ufo": true,
     "weapons": true,
     "shieldDome": true,
+    "arcade": true,
     "worldSound": true,
     "cursorGlow": true,
     "customCursor": true,

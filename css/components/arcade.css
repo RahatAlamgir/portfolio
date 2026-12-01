@@ -1,0 +1,46 @@
+/* The red arcade machine a broken red UFO leaves behind (js/motion/arcade.js). Click it for the hidden game, drag it around,
+   but do not drop it from high up. Drawn from plain shapes, like the rest of the footer world. */
+
+.arcade {
+  position: absolute;
+  left: 0;
+  bottom: var(--ground);
+  z-index: 3;
+  width: 30px;
+  height: 46px;
+  cursor: pointer;
+  touch-action: none;
+  will-change: transform;
+  animation: arcade-in 0.35s ease-out;
+}
+.arcade.is-held { cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55)); }
+.arcade i { position: absolute; display: block; }
+/* (Opacity only: the `scale` property would also shrink the translate in the inline transform, and the machine would slide in from the left.) */
+@keyframes arcade-in { from { opacity: 0; filter: brightness(3); } to { opacity: 1; filter: none; } }
+
+/* The cabinet: a red body that is a little narrower at the top, and a dark base */
+.arcade .a-body { left: 2px; top: 2px; width: 26px; height: 40px; background: linear-gradient(90deg, #ef4444 0 70%, #b91c1c 70%); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #7f1d1d; }
+.arcade .a-base { left: 0; right: 0; bottom: 0; height: 5px; background: #1f2937; border-radius: 2px 2px 0 0; }
+
+/* The lit sign on top: two glowing yellow bars */
+.arcade .a-marquee { left: 7px; top: 4px; width: 16px; height: 5px; background: #111827; box-shadow: inset 0 0 0 1px #7f1d1d; }
+.arcade .a-marquee::before { content: ""; position: absolute; left: 2px; top: 1px; width: 5px; height: 3px; background: #fde047; box-shadow: 7px 0 0 #fde047; animation: arcade-sign 1.2s steps(1) infinite; }
+@keyframes arcade-sign { 50% { opacity: 0.35; } }
+
+/* The screen: dark, with a little alien that walks from side to side */
+.arcade .a-screen { left: 6px; top: 11px; width: 18px; height: 13px; background: #0b1220; box-shadow: inset 0 0 0 1px #334155, 0 0 8px rgba(103, 232, 249, 0.55); overflow: hidden; }
+.arcade .a-screen::before { content: ""; position: absolute; left: 2px; top: 3px; width: 2px; height: 2px; background: #67e8f9; box-shadow: 2px 0 #67e8f9, 4px 0 #67e8f9, -0px 2px #67e8f9, 4px 2px #67e8f9, 2px 4px #67e8f9; animation: arcade-alien 1.6s steps(5) infinite alternate; }
+.arcade .a-screen::after { content: ""; position: absolute; left: 7px; bottom: 1px; width: 4px; height: 2px; background: #4ade80; box-shadow: 0 -1px #4ade80; }
+@keyframes arcade-alien { to { transform: translateX(9px); } }
+
+/* The control panel with a joystick and two buttons, and the coin slot */
+.arcade .a-panel { left: 3px; top: 26px; width: 24px; height: 6px; background: #1f2937; transform: skewX(-8deg); box-shadow: inset 0 1px 0 #475569; }
+.arcade .a-stick { left: 8px; top: 22px; width: 2px; height: 5px; background: #e5e7eb; }
+.arcade .a-stick::before { content: ""; position: absolute; left: -2px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; box-shadow: inset -1px -1px 0 #7f1d1d; }
+.arcade .a-button { top: 28px; width: 4px; height: 4px; border-radius: 50%; background: #fde047; box-shadow: 0 0 4px #fde047; }
+.arcade .a-button:nth-of-type(1) { left: 15px; }
+.arcade .a-button:nth-of-type(2) { left: 21px; background: #67e8f9; box-shadow: 0 0 4px #67e8f9; }
+.arcade .a-slot { left: 12px; top: 35px; width: 6px; height: 3px; background: #fde047; box-shadow: inset 0 1px 0 #92400e, 0 0 0 1px #7f1d1d; }
+
+/* A machine carried up in the sky may leave the box of the scene */
+.pet-world.is-high-arcade { overflow-x: clip; overflow-y: visible; }
