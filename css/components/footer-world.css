@@ -305,8 +305,8 @@
   height: var(--size);
   padding: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 70%, var(--bg));
-  box-shadow: inset -3px -3px 0 0 color-mix(in srgb, var(--accent) 40%, var(--bg));
+  background: #ef4444;
+  box-shadow: inset -3px -3px 0 0 #b91c1c;
   touch-action: none;
   cursor: grab;
 }
@@ -738,3 +738,23 @@
 /* The hologram cube builds itself from the top down when the ray hits it */
 .pet.pet-holo .pet-bob { animation: holo-materialize 0.8s steps(8) both; }
 @keyframes holo-materialize { from { clip-path: inset(0 0 100% 0); opacity: 0.4; } to { clip-path: inset(0); opacity: 1; } }
+
+/* ---- The blue cube: PSYCHIC (living-cube.js). It lifts the box, the ball and other cubes with its mind. ---- */
+.pet.pet-blue .pet-cube { background: #60a5fa; box-shadow: 0 0 14px rgba(96, 165, 250, 0.55); }
+.pet.is-focus .pet-cube { box-shadow: 0 0 22px 6px rgba(96, 165, 250, 0.85); animation: psy-pulse 0.5s ease-in-out infinite alternate; }
+.pet.is-focus .pet-eye { background: #eff6ff; box-shadow: 0 0 8px 2px #93c5fd; }
+@keyframes psy-pulse { to { box-shadow: 0 0 30px 10px rgba(147, 197, 253, 0.9); } }
+.psy-aura { filter: drop-shadow(0 0 6px #60a5fa) drop-shadow(0 0 14px #3b82f6); }
+.psy-link {
+  position: absolute;
+  z-index: 4;
+  height: 3px;
+  margin-top: -1px;
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(90deg, #93c5fd 0 6px, transparent 6px 11px);
+  box-shadow: 0 0 8px #60a5fa;
+  opacity: 0.85;
+  pointer-events: none;
+  animation: psy-flow 0.4s linear infinite;
+}
+@keyframes psy-flow { to { background-position: 11px 0; } }

@@ -2,16 +2,35 @@
   "_about": "Settings for the UFOs. Times are in seconds, speeds in pixels per second. Edit and reload the page.",
   "minWaitSeconds": 20,
   "maxWaitSeconds": 25,
-  "tealChanceInFooter": 0.1,
+  "footerChances": {
+    "_about": "Which UFO comes when the footer is on screen, by the number of cubes (percent). Away from the footer it is always teal. Red never comes with one cube.",
+    "1": {
+      "red": 0,
+      "blue": 50,
+      "teal": 50
+    },
+    "2": {
+      "red": 20,
+      "blue": 40,
+      "teal": 40
+    },
+    "3": {
+      "red": 33,
+      "blue": 33,
+      "teal": 33
+    },
+    "4": {
+      "red": 33,
+      "blue": 33,
+      "teal": 33
+    },
+    "5": {
+      "red": 70,
+      "blue": 10,
+      "teal": 20
+    }
+  },
   "hologramCubeEverySeconds": 80,
-  "redChanceByCubeCount": [
-    0,
-    0,
-    0.4,
-    0.6,
-    0.8,
-    1
-  ],
   "flySpeed": 420,
   "crossSpeed": 230,
   "aimSeconds": 0.8,
@@ -112,5 +131,21 @@
       }
     ],
     "cubeNotice": "Hologram cube below!"
+  },
+  "weapons": {
+    "_about": "The weapons a broken blue UFO drops. types: ray (a turret that shoots a UFO that comes close, one use), machine (a turret: click it to fire one burst, one use). An unused weapon fades after lifeSeconds; at most max lie around.",
+    "types": [
+      "ray",
+      "machine"
+    ],
+    "max": 3,
+    "lifeSeconds": 180,
+    "rangePx": 260,
+    "bulletRange": 520
+  },
+  "shield": {
+    "_about": "The shield bubble machine a broken teal UFO drops (when the footer is on screen): a cube inside its bubble (radius in px) cannot be attacked by a UFO while the machine stands still. It switches off after lifeSeconds.",
+    "lifeSeconds": 30,
+    "radius": 130
   }
 }

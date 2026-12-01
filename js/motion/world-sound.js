@@ -38,6 +38,9 @@ const SOUNDS = {
   ufoBeep:  () => engine.tone({ freq: 980, time: 0.05, type: "square", volume: 0.2 }),
   zap:      () => { engine.tone({ freq: 1500, to: 120, time: 0.3, type: "sawtooth", volume: 0.4 }); engine.noise({ time: 0.3, volume: 0.25, from: 6000, to: 600 }); },
   death:    () => { engine.tone({ freq: 520, to: 70, time: 0.6, type: "sawtooth", volume: 0.35 }); engine.noise({ time: 0.4, volume: 0.35, from: 3500, to: 150 }); [700, 520, 380].forEach((f, i) => engine.tone({ freq: f, time: 0.2, type: "sine", volume: 0.2, delay: 0.5 + i * 0.18 })); },
+  ray:      () => { engine.tone({ freq: 1800, to: 300, time: 0.28, type: "sawtooth", volume: 0.3 }); engine.tone({ freq: 900, to: 150, time: 0.28, type: "square", volume: 0.15 }); },
+  gunshot:  () => { engine.noise({ time: 0.08, volume: 0.35, from: 5000, to: 600 }); engine.tone({ freq: 160, to: 70, time: 0.07, type: "square", volume: 0.25 }); },
+  psy:      () => { engine.tone({ freq: 260, to: 720, time: 0.5, type: "sine", volume: 0.25 }); engine.tone({ freq: 390, to: 1080, time: 0.5, type: "triangle", volume: 0.12, delay: 0.1 }); },
   glitch:   () => { for (let i = 0; i < 6; i += 1) engine.tone({ freq: 200 + Math.random() * 1800, time: 0.05, type: "square", volume: 0.18, delay: i * 0.04 }); engine.noise({ time: 0.25, volume: 0.15, from: 7000, to: 1500, type: "highpass" }); },
   shield:   () => { engine.tone({ freq: 330, to: 880, time: 0.3, type: "sine", volume: 0.45 }); engine.tone({ freq: 660, to: 1320, time: 0.3, type: "triangle", volume: 0.25 }); },
   shieldPop: () => { engine.noise({ time: 0.22, volume: 0.4, from: 5000, to: 400 }); engine.tone({ freq: 700, to: 200, time: 0.2, type: "triangle", volume: 0.35 }); },
@@ -45,7 +48,7 @@ const SOUNDS = {
 };
 
 // The same sound is not played again within this many ms (so a ball rolling over a bump does not machine-gun)
-const COOLDOWN = { hop: 120, land: 120, ball: 90, knock: 120, boing: 150, splash: 200, chirp: 800, tick: 60, ufoBeep: 70 };
+const COOLDOWN = { hop: 120, land: 120, ball: 90, knock: 120, boing: 150, splash: 200, chirp: 800, tick: 60, ufoBeep: 70, gunshot: 45 };
 
 /** Play a footer-world sound. Does nothing unless the visitor has switched sound on. */
 export function sfx(name, strength = 1) {

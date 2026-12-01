@@ -169,6 +169,7 @@ function setupBall(world, stage, ball) {
   let kickedAt = 0;
   let grab = null;
   let held = false;
+  let mindHeld = false; // held in the air by the blue cube's mind power
   let justDragged = false;
 
   const measure = () => {
@@ -319,6 +320,22 @@ function setupBall(world, stage, ball) {
   // For the wooden box (js/motion/crate.js): where the ball is, and a way to shove it
   stage.ballState = () => ({ x, height, vx, vy, size: BALL, held });
   stage.ballApi = {
+    // The blue cube's mind power holds the ball in the air at this spot (scene units)
+    levitate: (centre, bottom) => {
+      if (grab && grab.moved) return false;
+      if (!mindHeld) { mindHeld = true; vx = vy = 0; wake(); }
+      held = true;
+      x = clamp(centre - BALL / 2, 0, width - BALL);
+      height = Math.max(0, bottom);
+      return true;
+    },
+    release: () => {
+      if (!mindHeld) return;
+      mindHeld = false;
+      if (!(grab && grab.moved)) held = false;
+      vx = vy = 0;
+      wake();
+    },
     shove: (nextX, nextVx, nextVy) => {
       x = clamp(nextX, 0, width - BALL);
       vx = nextVx;

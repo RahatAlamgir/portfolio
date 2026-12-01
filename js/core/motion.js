@@ -60,16 +60,20 @@ export function initMotion(site, profile = {}, settings = {}) {
   // The footer world, the floating cubes and the UFOs are the biggest part of the code: they are downloaded after the page
   // is shown (when the browser is idle), all at once, and then started in this order.
   const startWorld = async () => {
-    const [floating, living, toys, ufo, sound] = await Promise.all([
+    const [floating, living, toys, ufo, sound, weapons, dome] = await Promise.all([
       on("floatingCubes") ? import("../motion/floating-cubes.js") : null,
       on("livingCube") ? import("../motion/living-cube.js") : null,
       on("worldToys") ? import("../motion/world-toys.js") : null,
       on("ufo") ? import("../motion/ufo.js") : null,
-      on("worldSound") ? import("../motion/world-sound.js") : null
+      on("worldSound") ? import("../motion/world-sound.js") : null,
+      on("weapons") ? import("../motion/weapons.js") : null,
+      on("shieldDome") ? import("../motion/shield-dome.js") : null
     ]);
     floating?.setupFloatingCubes();
     living?.setupLivingCube(settings.cube);
     toys?.setupWorldToys();
+    weapons?.setupWeapons(settings.ufo?.weapons); // what a broken blue UFO drops
+    dome?.setupShieldDome(settings.ufo?.shield);  // the machine the teal UFO drops
     ufo?.setupUfo(site.ui.game, settings.ufo, profile);
     const world = document.querySelector(".pet-world");
     if (world) sound?.setupWorldSound(world, site.footer); // sound stays off until the visitor switches it on

@@ -63,6 +63,8 @@
     "livingCube": true,
     "worldToys": true,
     "ufo": true,
+    "weapons": true,
+    "shieldDome": true,
     "worldSound": true,
     "cursorGlow": true,
     "customCursor": true,

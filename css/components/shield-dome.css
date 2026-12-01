@@ -1,0 +1,51 @@
+/* The shield bubble machine the teal UFO drops (js/motion/shield-dome.js): a little generator and the dome around it. */
+
+.shield-machine {
+  position: absolute;
+  left: 0;
+  bottom: var(--ground);
+  z-index: 3;
+  width: 26px;
+  height: 24px;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+.shield-machine.is-held { cursor: grabbing; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.55)); }
+.shield-machine i { position: absolute; display: block; }
+.shield-machine .m-base { left: 0; right: 0; bottom: 0; height: 9px; border-radius: 3px 3px 0 0; background: #0f766e; box-shadow: inset 0 3px 0 #14b8a6; }
+.shield-machine .m-pole { left: 50%; bottom: 8px; width: 6px; height: 8px; margin-left: -3px; background: #2dd4bf; }
+.shield-machine .m-orb { left: 50%; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 15%, #99f6e4 40%, #0d9488 100%); box-shadow: 0 0 8px 1px rgba(45, 212, 191, 0.7); }
+.shield-machine .m-ring { left: 50%; top: 4px; width: 20px; height: 4px; margin-left: -10px; border-radius: 50%; border: 1px solid rgba(153, 246, 228, 0.85); }
+.shield-machine.is-on .m-orb { box-shadow: 0 0 14px 4px rgba(94, 234, 212, 0.95); animation: orb-pulse 0.9s ease-in-out infinite alternate; }
+.shield-machine.is-on .m-ring { animation: ring-spin 1.2s linear infinite; }
+@keyframes orb-pulse { to { transform: scale(1.18); } }
+@keyframes ring-spin { 50% { transform: scaleX(0.4); } }
+
+/* The bubble: a ball of teal light around the middle of the machine (the part under the ground is cut off by the script) */
+.shield-dome {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.03) 0 58%, rgba(45, 212, 191, 0.2) 100%),
+    repeating-linear-gradient(0deg, rgba(153, 246, 228, 0.08) 0 1px, transparent 1px 6px);
+  border: 2px solid rgba(94, 234, 212, 0.75);
+  box-shadow: 0 0 18px 2px rgba(45, 212, 191, 0.45), inset 0 0 22px rgba(45, 212, 191, 0.3);
+  pointer-events: none;
+  animation: dome-in 0.45s ease-out, dome-shimmer 2.4s ease-in-out 0.45s infinite alternate;
+  transform-origin: 50% 50%;
+}
+.shield-dome.is-hit { background-color: rgba(204, 251, 241, 0.35); box-shadow: 0 0 30px 8px rgba(204, 251, 241, 0.9), inset 0 0 30px rgba(204, 251, 241, 0.7); }
+.shield-dome.is-off { opacity: 0.28; filter: grayscale(0.7); border-style: dashed; animation: none; }   /* while the machine is carried, thrown or falling the bubble does nothing */
+.shield-machine.is-idle .m-orb { animation: none; box-shadow: none; filter: grayscale(0.8) brightness(0.8); }
+.shield-machine.is-idle .m-ring { animation: none; }
+.shield-dome.is-ending { animation: dome-in 0.01s, dome-blink 0.35s steps(2) infinite; }
+.shield-dome.is-popping { animation: dome-pop 0.35s ease-out forwards; }
+@keyframes dome-in { from { transform: scale(0.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes dome-shimmer { to { box-shadow: 0 0 26px 4px rgba(45, 212, 191, 0.6), inset 0 0 28px rgba(45, 212, 191, 0.4); } }
+@keyframes dome-blink { 50% { opacity: 0.3; } }
+@keyframes dome-pop { to { transform: scale(1.12); opacity: 0; } }
+
+/* A machine carried up in the sky may leave the box of the scene */
+.pet-world.is-high-shield { overflow-x: clip; overflow-y: visible; }

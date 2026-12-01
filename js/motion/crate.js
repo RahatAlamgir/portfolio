@@ -51,6 +51,7 @@ export function setupCrate(world, stage, crate) {
   let burn = 0;    // seconds of burning left (0 = not burning)
   let broken = false;
   let held = false;
+  let mindHeld = false; // held in the air by the blue cube's mind power
   let grab = null;
   let hitCooldown = 0;
   let prevX = x; // where it was last frame (how fast it is really moving, even when it is pushed or carried)
@@ -292,6 +293,23 @@ export function setupCrate(world, stage, crate) {
     };
   };
   stage.crateApi = {
+    // The blue cube's mind power holds the box in the air at this spot (`centre`, `bottom` in scene units; `tilt` = angle)
+    levitate: (centre, bottom, tilt = 0) => {
+      if (broken || (grab && grab.moved)) return false; // gone, or somebody is holding it with the mouse
+      if (!mindHeld) { mindHeld = true; floating = false; trampBounces = 0; vx = vy = spin = 0; wake(); }
+      held = true;
+      x = clamp(centre - SIZE / 2, 0, width - SIZE);
+      height = Math.max(0, bottom);
+      rot += (tilt - rot) * 0.15;
+      return true;
+    },
+    release: () => {
+      if (!mindHeld) return;
+      mindHeld = false;
+      if (!(grab && grab.moved)) held = false;
+      vx = vy = spin = 0;
+      wake();
+    },
     push: (dx) => {
       if (held || broken) return 0;
       const next = clamp(x + dx, 0, width - SIZE);

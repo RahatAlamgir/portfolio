@@ -1,10 +1,10 @@
 {
   "_about": "Settings for the cubes in the footer world. Times are in seconds. Edit and reload the page.",
   "spawnAfterSeconds": [
-    40,
-    80,
-    120,
-    160
+    20,
+    60,
+    100,
+    140
   ],
   "maxCubes": 5,
   "replaceAfterSeconds": 30,
@@ -41,6 +41,22 @@
     },
     "green": {
       "guardian": true
+    },
+    "blue": {
+      "psychic": {
+        "everySeconds": [
+          8,
+          15
+        ],
+        "holdSeconds": [
+          4,
+          6
+        ],
+        "liftMin": 55,
+        "liftMax": 95,
+        "rangeMin": 80,
+        "rangeMax": 220
+      }
     }
   },
   "comments": {
@@ -193,6 +209,19 @@
       "Have you seen my well?",
       "Click the machine. I dare you.",
       "La la la."
+    ],
+    "psy": [
+      "Mind over matter.",
+      "Watch this!",
+      "I can move things with my mind.",
+      "Concentrating...",
+      "Levitate!"
+    ],
+    "psyDone": [
+      "Easy.",
+      "Mind power!",
+      "Ta-da!",
+      "I should do this more."
     ]
   },
   "hologram": {

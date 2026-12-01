@@ -1,0 +1,75 @@
+/* The blue turrets a broken blue UFO drops (js/motion/weapons.js): a ray turret and a machine turret.
+   Drawn from plain shapes, like the rest of the footer world. Position comes from the script (transform). */
+
+.weapon {
+  position: absolute;
+  left: 0;
+  bottom: var(--ground);
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  animation: weapon-in 0.3s ease-out;
+}
+.weapon.is-held { cursor: grabbing; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.55)); }
+.weapon.is-fading { opacity: 0; transition: opacity 0.4s; }
+.weapon i { position: absolute; display: block; }
+@keyframes weapon-in { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
+
+/* The tower: a wide base, a pole, and a gun on top that turns around its middle */
+.weapon-ray { width: 30px; height: 44px; }
+.weapon-machine { width: 40px; height: 44px; }
+.weapon .t-base { left: 4px; right: 4px; bottom: 0; height: 9px; border-radius: 3px 3px 0 0; background: #1d4ed8; box-shadow: inset 0 3px 0 #3b82f6; }
+.weapon .t-pole { left: 50%; bottom: 8px; width: 8px; margin-left: -4px; top: 14px; background: #3b82f6; box-shadow: inset -2px 0 0 #1d4ed8; }
+.weapon .t-gun { left: 50%; top: 5px; width: 0; height: 0; transform-origin: 0 7px; }
+.weapon .t-light { left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; animation: turret-armed 1.6s steps(1) infinite; } /* green: armed */
+@keyframes turret-armed { 50% { opacity: 0.25; } }
+.weapon.is-charging .t-light { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation-duration: 0.25s; }
+.weapon.is-firing .t-light { background: #fde047; box-shadow: 0 0 8px #fde047; animation: none; }
+
+/* Ray turret: a laser cannon. A sleek body with a vent, a long barrel wrapped in coil rings, and a glowing crystal lens at the tip */
+.weapon-ray .t-body { left: -9px; top: -3px; width: 15px; height: 15px; border-radius: 6px 3px 3px 6px; background: linear-gradient(#e0f2fe, #38bdf8 55%, #0369a1); box-shadow: inset 0 -3px 0 #075985, 0 0 0 1px #0c4a6e; }
+.weapon-ray .t-body::before { content: ""; position: absolute; left: 3px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: #0c4a6e; box-shadow: 0 0 0 1px #7dd3fc; } /* a round vent */
+.weapon-ray .t-dish { left: 6px; top: 1px; width: 17px; height: 7px; border-radius: 1px; background: repeating-linear-gradient(90deg, #0c4a6e 0 2px, #7dd3fc 2px 5px); box-shadow: 0 0 0 1px #0c4a6e; }   /* the barrel, wrapped in coil rings */
+.weapon-ray .t-core { left: 22px; top: -2px; width: 11px; height: 13px; background: radial-gradient(circle, #fff 0 25%, #67e8f9 55%, #0891b2 100%); clip-path: polygon(0 50%, 40% 0, 100% 50%, 40% 100%); filter: drop-shadow(0 0 5px #22d3ee); } /* a crystal lens */
+.weapon-ray.is-charging .t-core { filter: drop-shadow(0 0 9px #67e8f9) drop-shadow(0 0 4px #fff); animation: lens-pulse 0.18s steps(2) infinite; }
+.weapon-ray.is-charging .t-dish { background: repeating-linear-gradient(90deg, #0c4a6e 0 2px, #e0f2fe 2px 5px); }
+@keyframes lens-pulse { 50% { transform: scale(1.25); } }
+
+/* Machine turret: a heavy machine gun. Steel body, a cooled barrel with a muzzle brake, a round drum magazine and an ammo belt */
+.weapon-machine .t-body { left: -12px; top: -1px; width: 20px; height: 13px; border-radius: 3px 2px 2px 3px; background: linear-gradient(#93c5fd, #3b82f6 45%, #1e3a8a); box-shadow: inset 0 -3px 0 #172554, 0 0 0 1px #172554; }
+.weapon-machine .t-jacket { left: 8px; top: 2px; width: 12px; height: 8px; background: repeating-linear-gradient(90deg, #475569 0 2px, #94a3b8 2px 4px); box-shadow: 0 0 0 1px #1e293b; }   /* the cooling jacket, with slots */
+.weapon-machine .t-barrel { left: 20px; top: 4px; width: 14px; height: 4px; background: linear-gradient(#e2e8f0, #64748b); }
+.weapon-machine .t-muzzle { left: 33px; top: 2px; width: 5px; height: 8px; background: #334155; border-radius: 1px; box-shadow: inset 0 3px 0 #0f172a, inset 0 -3px 0 #0f172a; }   /* the muzzle brake */
+.weapon-machine .t-drum { left: -5px; top: 10px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle, #1e293b 0 22%, #f59e0b 24% 60%, #b45309 62%); box-shadow: 0 0 0 1px #451a03; }   /* the round magazine */
+.weapon-machine .t-belt { left: -10px; top: 6px; width: 7px; height: 5px; background: repeating-linear-gradient(90deg, #fde047 0 2px, #b45309 2px 3px); transform: rotate(35deg); transform-origin: 100% 50%; } /* a few rounds of ammo feeding in */
+.weapon-machine.is-firing .t-muzzle { background: #fde047; box-shadow: 0 0 10px 4px #f59e0b; }
+.weapon-machine.is-firing .t-drum { animation: drum-spin 0.12s linear infinite; }
+@keyframes drum-spin { to { transform: rotate(60deg); } }
+
+/* The ray turret's ray (in the page layer, from the gun to the UFO) and the machine turret's bullets */
+.weapon-beam {
+  position: absolute;
+  z-index: 4;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ecfeff, #22d3ee 60%, #e879f9);
+  box-shadow: 0 0 10px 3px rgba(34, 211, 238, 0.85);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  animation: beam-fade 0.4s ease-out forwards;
+}
+.weapon-beam.is-fixed { height: 5px; }
+@keyframes beam-fade { from { opacity: 1; } to { opacity: 0; } }
+.weapon-bullet {
+  position: absolute;
+  z-index: 4;
+  width: 7px;
+  height: 3px;
+  background: #fde047;
+  box-shadow: 0 0 6px 1px #f59e0b;
+  pointer-events: none;
+}
+
+/* A turret held high may leave the box of the scene, like the cubes */
+.pet-world.is-high-weapon { overflow-x: clip; overflow-y: visible; }

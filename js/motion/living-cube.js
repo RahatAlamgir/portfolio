@@ -47,8 +47,8 @@ let SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this l
 // When a cube has been killed (by the red UFO), a new one (of a random kind that is not on screen) drops in after this long
 let REPLACE_AFTER_SECONDS = 30;
 
-// The characters. White is first (it is there from the start), teal is always the second to arrive, the rest come in a random order.
-const KINDS = ["red", "teal", "yellow", "purple", "green"]; // (white has no colour class)
+// The characters. White is first (it is there from the start); every other cube that arrives is a random kind.
+const KINDS = ["red", "teal", "yellow", "purple", "green", "blue"]; // (white has no colour class)
 let HOLO = { lifeSeconds: 60, letters: ["AI", "R"], letterEverySeconds: [4, 8], letterSeconds: 3 }; // the hologram cube (data/cube.json)
 let PERSONALITY = {
   white: {},
@@ -57,7 +57,8 @@ let PERSONALITY = {
   red: { avoidDistance: 150, fleeSpeed: 1.5 },                                // keeps this far from the others
   yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1 }, // talks a lot, fast
   purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
-  green: { guardian: true }                                                   // can make one shield
+  green: { guardian: true },
+  blue: { psychic: { everySeconds: [8, 15], holdSeconds: [4, 6], liftMin: 55, liftMax: 95, rangeMin: 80, rangeMax: 220 } } // the psychic: lifts and moves things with its mind                                                   // can make one shield
 };
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -734,6 +735,114 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       setTimeout(() => pet.classList.remove("is-glitching"), 260);
     }, 240);
   }
+  // Blue: PSYCHIC. Now and then it stares at the wooden box, the ball or another cube, lifts it into the air with its mind,
+  // moves it through the air for a few seconds, and sets it down gently.
+  if (mind.psychic) {
+    const power = mind.psychic;
+    const ease = (t) => t * t * (3 - 2 * t);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    // Everything it could lift right now. Each target says where it is and how to hold and free it.
+    const options = () => {
+      const list = [];
+      for (const other of registry) {
+        if (other === handle || other.busy()) continue;
+        list.push({
+          node: other.pet, size: SIZE, cube: other,
+          get: () => { const s = other.state(); return { cx: s.x + SIZE / 2, h: s.height }; },
+          hold: (cx, h) => other.beam(cx, h),
+          free: () => other.unbeam()
+        });
+      }
+      const box = stage.crateState?.();
+      if (box && !box.held && !box.broken && box.vy === 0) {
+        list.push({
+          node: stage.querySelector(".crate"), size: box.size,
+          get: () => { const s = stage.crateState(); return { cx: s.x + s.size / 2, h: s.height }; },
+          hold: (cx, h, tilt) => stage.crateApi.levitate(cx, h, tilt),
+          free: () => stage.crateApi.release()
+        });
+      }
+      const ball = stage.ballState?.();
+      if (ball && !ball.held) {
+        list.push({
+          node: stage.querySelector(".ball"), size: ball.size,
+          get: () => { const s = stage.ballState(); return { cx: s.x + s.size / 2, h: s.height }; },
+          hold: (cx, h) => stage.ballApi.levitate(cx, h),
+          free: () => stage.ballApi.release()
+        });
+      }
+      return list;
+    };
+
+    const canConcentrate = () => !dead && inView && !document.hidden && grounded && !dragging && !beamed && stun <= 0 && !swimming;
+
+    function useMind() {
+      return new Promise((resolve) => {
+        const target = pickOne(options());
+        if (!target) return resolve();
+        const from = target.get();
+        const lift = rand(power.liftMin, power.liftMax);
+        const to = clamp(from.cx + (Math.random() < 0.5 ? -1 : 1) * rand(power.rangeMin, power.rangeMax), 24, width - 24);
+        const seconds = rand(...power.holdSeconds);
+        const landing = Math.min(from.h, 40); // it is set down from here: never a fall that hurts
+
+        // It stops and stares
+        mode = "idle";
+        vx = 0;
+        timer = seconds + 2;
+        pet.classList.add("is-focus");
+        target.node?.classList.add("psy-aura");
+        const link = document.createElement("span"); // a wobbling blue line from its head to the thing it holds
+        link.className = "psy-link";
+        stage.append(link);
+        lastSay = -1e9;
+        say("psy", 1);
+        sfx("psy");
+        target.cube?.speak("lifted");
+
+        let started = 0;
+        function finish() {
+          target.free();
+          target.node?.classList.remove("psy-aura");
+          target.cube?.speak("dropped");
+          pet.classList.remove("is-focus");
+          link.remove();
+          timer = rand(0.5, 1);
+          if (!dead) { lastSay = -1e9; say("psyDone", 0.6); }
+          resolve();
+        }
+        function tick(now) {
+          if (!started) started = now;
+          const t = (now - started) / 1000;
+          const p = t / seconds;
+          if (dead || dragging || beamed || stun > 0 || !grounded || p >= 1) return finish();
+          let cx;
+          let h;
+          if (p < 0.2) { cx = from.cx; h = from.h + lift * ease(p / 0.2); } // lifts it up
+          else if (p < 0.8) { cx = lerp(from.cx, to, ease((p - 0.2) / 0.6)); h = from.h + lift + Math.sin(t * 3) * 5; } // carries it across
+          else { cx = to; h = lerp(from.h + lift, landing, ease((p - 0.8) / 0.2)); } // sets it down
+          if (!target.hold(cx, h, Math.sin(t * 2.2) * 10)) return finish(); // somebody else grabbed it: let go
+          // The line from the cube's head to the thing
+          const bx = x + SIZE / 2;
+          const by = stage.offsetHeight - GROUND - height - SIZE / 2;
+          const ty = stage.offsetHeight - GROUND - h - target.size / 2;
+          link.style.cssText = `left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${Math.hypot(cx - bx, ty - by).toFixed(1)}px;transform:rotate(${Math.atan2(ty - by, cx - bx).toFixed(3)}rad)`;
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    (async function psychicLoop() {
+      for (;;) {
+        await new Promise((resolve) => setTimeout(resolve, rand(...power.everySeconds) * 1000));
+        if (dead) return;
+        if (canConcentrate()) await useMind();
+      }
+    })();
+  }
+
   if (mind.teleport) {
     (async function glitchLoop() {
       for (;;) {
@@ -965,11 +1074,9 @@ export function setupLivingCube(settings = {}) {
     createLivingCube(world, stage, pet, registry, { x: Math.random() * (stage.clientWidth - 40) + 4, height: 190 }).arrive();
   }
 
-  // The order they arrive in: white is first (already here), then teal, then green; the fourth and fifth are two of
-  // red, yellow and purple, picked at random. Only five cubes at a time.
-  const lastTwo = ["red", "yellow", "purple"].sort(() => Math.random() - 0.5).slice(0, 2);
-  const order = ["teal", "green", ...lastTwo];
-  SPAWN_AFTER_SECONDS.slice(0, MAX_CUBES - 1).forEach((seconds, i) => setTimeout(() => addCharacter(order[i]), Math.max(0, seconds * 1000 - performance.now())));
+  // There is no fixed order: white is the first (already here), and every cube that arrives later is a RANDOM kind that is not
+  // on screen yet. Only five cubes at a time.
+  SPAWN_AFTER_SECONDS.slice(0, MAX_CUBES - 1).forEach((seconds) => setTimeout(() => addCharacter(null), Math.max(0, seconds * 1000 - performance.now())));
   // A killed cube is replaced after a while by a new one of a RANDOM kind that is not on screen right now
   // (the one that was just killed counts too).
   addEventListener("cube-died", () => setTimeout(() => addCharacter(null), REPLACE_AFTER_SECONDS * 1000));

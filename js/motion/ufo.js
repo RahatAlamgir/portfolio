@@ -1,10 +1,10 @@
 /* A UFO visits the screen every 20 to 25 seconds. There are three kinds:
    - the TEAL one (the friendly one) can come anywhere on the page: it projects a hologram with a message for the section
-     you are reading, or a button (CV, contact, the secret game...). In the footer it is rare (TEAL_CHANCE_IN_FOOTER) and
+     you are reading, or a button (CV, contact, the secret game...). In the footer it comes by chance (FOOTER_CHANCES) and
      then it shows a message or does something to a cube. What it does is in ufo-teal.js.
    - the BLUE one only stuns a cube; the RED one kills a cube (so it only comes when there are two cubes or more:
      the last cube is never killed). These two only come when the footer is on screen.
-     The chance of the red one grows with the number of cubes: see RED_CHANCE_BY_CUBES.
+     Which colour comes in the footer depends on the number of cubes: see FOOTER_CHANCES.
    If it can see a cube in the footer it flies over, aims, shoots it and leaves. If no cube is on screen, it just flies
    across and goes.
    Every UFO stays where it is on the PAGE: when you scroll, it scrolls with the page (and is gone once it is off screen).
@@ -20,11 +20,18 @@ import { createHologram } from "./hologram.js";
 import { tealScript, resolveLinks } from "./ufo-teal.js";
 
 // The chance a visit is the red UFO, by how many cubes there are: 1 cube 0%, 2 cubes 40%, 3 cubes 60%, 4 cubes 80%, 5 cubes 100% (the rest is blue)
-let RED_CHANCE_BY_CUBES = [0, 0, 0.4, 0.6, 0.8, 1];
+// Which UFO comes when the footer is on screen, by the number of cubes (percent; data/ufo.json → footerChances).
+// Red kills a cube, so it never comes when there is only one cube.
+let FOOTER_CHANCES = {
+  1: { red: 0, blue: 50, teal: 50 },
+  2: { red: 20, blue: 40, teal: 40 },
+  3: { red: 33, blue: 33, teal: 33 },
+  4: { red: 33, blue: 33, teal: 33 },
+  5: { red: 70, blue: 10, teal: 20 }
+};
 let MIN_WAIT = 20000; // ms between visits
 let MAX_WAIT = 25000;
 let HOLO_CUBE_EVERY = 180; // s: a teal UFO makes a hologram cube this often, whatever the other rules say
-let TEAL_CHANCE_IN_FOOTER = 0.1; // in the footer, 1 visit in 10 is the teal one (everywhere else every visit is)
 const SIZE_W = 56;      // px, the UFO
 const SIZE_H = 34;
 let SPEED = 420;      // px / s when flying to the cube
@@ -48,10 +55,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function setupUfo(gameText, settings = {}, profile = {}) {
   // The numbers above are the defaults; data/ufo.json overrides them
   const holoData = settings.hologram || {};
-  RED_CHANCE_BY_CUBES = settings.redChanceByCubeCount ?? RED_CHANCE_BY_CUBES;
+  FOOTER_CHANCES = settings.footerChances ?? FOOTER_CHANCES;
   if (settings.minWaitSeconds != null) MIN_WAIT = settings.minWaitSeconds * 1000;
   if (settings.maxWaitSeconds != null) MAX_WAIT = settings.maxWaitSeconds * 1000;
-  TEAL_CHANCE_IN_FOOTER = settings.tealChanceInFooter ?? TEAL_CHANCE_IN_FOOTER;
   HOLO_CUBE_EVERY = settings.hologramCubeEverySeconds ?? HOLO_CUBE_EVERY;
   SPEED = settings.flySpeed ?? SPEED;
   CROSS_SPEED = settings.crossSpeed ?? CROSS_SPEED;
@@ -73,7 +79,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
     if (!world || world.getClientRects().length === 0) return null;
     const options = [];
     for (const handle of stage?.cubes ?? []) {
-      if (handle.busy()) continue;
+      if (handle.busy() || stage.isShielded?.(handle)) continue; // (a cube inside the shield dome cannot be attacked)
       const r = handle.cube.getBoundingClientRect();
       if (r.width === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
       options.push({ handle, x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top });
@@ -199,7 +205,10 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
       const cleanups = []; // what to undo when the visit ends or is interrupted (close the hologram, let the cube go)
       const runCleanups = () => { while (cleanups.length) cleanups.pop()(); };
 
-      const finish = () => { if (done) return; done = true; runCleanups(); ufo.remove(); resolve(); };
+      const finish = () => { if (done) return; done = true; removeEventListener("ufo-shot", onShot); runCleanups(); ufo.remove(); resolve(); };
+      // A turret's ray (weapons.js) hit it: it breaks
+      function onShot() { if (state !== "broken") breakUfo(); }
+      addEventListener("ufo-shot", onShot);
       // Grabbed, hit or broken: the job is over
       const interrupt = () => { runCleanups(); cmd = null; gen = null; };
 
@@ -313,6 +322,9 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
         state = "broken";
         sfx("boom");
         explode(x + SIZE_W / 2, y + SIZE_H / 2, kind);
+        // A broken teal UFO drops the shield bubble machine (shield-dome.js), when the footer is on screen to see it
+        if (kind === "teal" && footerOnScreen()) dispatchEvent(new CustomEvent("shield-drop", { detail: { x: x + SIZE_W / 2, y: y + SIZE_H / 2 } }));
+        if (kind === "blue") dispatchEvent(new CustomEvent("weapon-drop", { detail: { x: x + SIZE_W / 2, y: y + SIZE_H / 2 } })); // a broken blue UFO drops a weapon (weapons.js)
         if (kind === "red") {
           dispatchEvent(new CustomEvent("ufo-broken")); // the cubes have something to say about it
           setTimeout(() => { if (!document.querySelector(".game-overlay")) openMiniGame(gameText); }, 900); // only the red one opens the game
@@ -462,7 +474,8 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
                 shoot(from, cubeNow, kind);
                 const direction = Math.sign(cubeNow.x - from.x) || 1;
                 // A shield takes the shot. Otherwise: red kills (if it can: there must be another cube left); blue, or a red one that cannot, only stuns
-                if (!cubeNow.handle.absorb() && !(kind === "red" && cubeNow.handle.kill(direction))) cubeNow.handle.hit(direction, kind === "red" ? "red" : "blue");
+                if (stage.isShielded?.(cubeNow.handle)) stage.shieldRipple?.(); // the shot hits the dome
+                else if (!cubeNow.handle.absorb() && !(kind === "red" && cubeNow.handle.kill(direction))) cubeNow.handle.hit(direction, kind === "red" ? "red" : "blue");
                 ufo.classList.remove("is-charging");
                 state = "leave";
                 leaveDir = -(Math.sign(cubeNow.x - from.x) || (fromLeft ? -1 : 1)); // flies off the way it does not point
@@ -526,18 +539,27 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
     }
   })();
 
+  // Draw red, blue or teal using the chances for this many cubes
+  function drawKind(cubes) {
+    const chances = FOOTER_CHANCES[clamp(cubes, 1, 5)] || FOOTER_CHANCES[5];
+    const red = cubes >= 2 ? chances.red || 0 : 0; // never red when there is only one cube
+    const total = red + (chances.blue || 0) + (chances.teal || 0);
+    if (total <= 0) return "blue";
+    let roll = Math.random() * total;
+    if ((roll -= red) < 0) return "red";
+    if ((roll -= chances.blue || 0) < 0) return "blue";
+    return "teal";
+  }
+
   (async function schedule() {
     for (;;) {
       await wait(rand(MIN_WAIT, MAX_WAIT));
       // Not while the tab is in the background, a project popup or the mini-game is open, or a visit is going on
       if (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) continue;
-      // Away from the footer it is always the teal UFO; in the footer it is the teal one 1 time in 10, otherwise red or blue
+      // Away from the footer it is always the teal UFO; in the footer the colour is drawn by chance (FOOTER_CHANCES)
       const footer = footerOnScreen();
       const cubes = stage?.cubes?.length ?? 0;
-      let kind = "teal";
-      if (footer && Math.random() >= TEAL_CHANCE_IN_FOOTER) {
-        kind = cubes >= 2 && Math.random() < (RED_CHANCE_BY_CUBES[cubes] ?? 1) ? "red" : "blue"; // never red when there is only one cube
-      }
+      const kind = footer ? drawKind(cubes) : "teal";
       visiting = true;
       try { await visit(kind, { footer }); } finally { visiting = false; }
     }
