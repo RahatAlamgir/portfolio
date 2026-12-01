@@ -218,12 +218,30 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
       const cleanups = []; // what to undo when the visit ends or is interrupted (close the hologram, let the cube go)
       const runCleanups = () => { while (cleanups.length) cleanups.pop()(); };
 
-      const finish = () => { if (done) return; done = true; removeEventListener("ufo-shot", onShot); runCleanups(); ufo.remove(); resolve(); };
+      const finish = () => { if (done) return; done = true; if (stage) stage.ufoRect = stage.ufoKnock = undefined; removeEventListener("ufo-shot", onShot); runCleanups(); ufo.remove(); resolve(); };
       // A turret's ray (weapons.js) hit it: it breaks
       function onShot() { if (state !== "broken") breakUfo(); }
       addEventListener("ufo-shot", onShot);
       // Grabbed, hit or broken: the job is over
       const interrupt = () => { runCleanups(); cmd = null; gen = null; };
+
+      // For the red cube's super charge (living-cube.js): where this UFO is, and a way to knock it. It is only knocked about, never broken by it.
+      const canBeCharged = () => !done && (state === "chase" || state === "aim" || state === "cross" || state === "leave" || state === "script");
+      if (stage) {
+        stage.ufoRect = () => (canBeCharged() ? ufo.getBoundingClientRect() : null);
+        stage.ufoKnock = (direction) => {
+          if (!canBeCharged()) return false;
+          interrupt();
+          ufo.classList.remove("is-charging");
+          vx = direction * 520;
+          vy = -260;
+          spin = direction * 360;
+          tumbleTime = 0;
+          state = "tumble";
+          sfx("thunk");
+          return true;
+        };
+      }
 
       const sceneInfo = () => { const sr = stage.getBoundingClientRect(); return { sr, k: sr.width / stage.offsetWidth || 1 }; };
       function releaseCarry() {
@@ -569,6 +587,18 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
       try { await visit("teal", { footer: footerOnScreen(), job: "project" }); } finally { visiting = false; }
     }
   })();
+
+  // The spawn menu in the footer (cube-spawner.js) can call a UFO: it comes as soon as no other UFO is flying
+  let manualQueued = false; // only one called UFO waits at a time (pressing the button again and again does not pile them up)
+  addEventListener("ufo-spawn", async (e) => {
+    const kind = e.detail?.kind;
+    if (!["red", "blue", "teal"].includes(kind) || manualQueued) return;
+    manualQueued = true;
+    while (visiting || document.querySelector(".game-overlay")) await wait(400);
+    visiting = true;
+    manualQueued = false;
+    try { await visit(kind, { footer: footerOnScreen() }); } finally { visiting = false; }
+  });
 
   // Draw red, blue or teal using the chances for this many cubes
   function drawKind(cubes) {

@@ -35,6 +35,7 @@ export function setupShieldDome(settings = {}) {
   };
   measure();
   addEventListener("resize", measure, { passive: true });
+  addEventListener("platforms-changed", measure); // the earth cube grows or shrinks
 
   const sceneTop = (h, size) => stage.offsetHeight - GROUND - h - size;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));

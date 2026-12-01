@@ -58,6 +58,7 @@ export function setupWeapons(settings = {}) {
   };
   measure();
   addEventListener("resize", measure, { passive: true });
+  addEventListener("platforms-changed", measure); // the earth cube grows or shrinks
 
   const scale = () => { const r = stage.getBoundingClientRect(); return { r, k: r.width / stage.offsetWidth || 1 }; };
   const toScene = (e) => {

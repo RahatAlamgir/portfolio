@@ -28,6 +28,11 @@ const RECIPES = {
   yellow: () => [{ w: rand(4, 7), h: 0, color: pick(["#fde047", "#fef9c3", "#fbbf24"]), dx: rand(-18, 18), dy: rand(-18, 18), life: rand(350, 600), twinkle: true }],
   purple: () => [{ w: rand(8, 14), h: 0, color: pick(["rgba(168,85,247,0.7)", "rgba(192,132,252,0.6)", "rgba(126,34,206,0.6)"]), round: true, dx: rand(-10, 10), dy: rand(-26, -8), life: rand(500, 800), grow: true }],
   blue: () => [{ w: rand(3, 6), h: 0, color: pick(["#60a5fa", "#93c5fd", "#dbeafe"]), dx: rand(-14, 14), dy: rand(-40, -16), life: rand(450, 750), shrink: true }],
+  // earth: rock chips falling away and a little dust (no glow: it is stone)
+  earth: () => [
+    { w: rand(3, 6), h: 0, color: pick(["rgb(143,126,111)", "rgb(108,93,80)", "rgb(168,150,127)", "rgb(75,63,53)"]), dx: rand(-12, 12), dy: rand(16, 42), life: rand(450, 750), shrink: true },
+    { w: rand(8, 14), h: 0, color: "rgba(168,150,127,0.4)", round: true, dx: rand(-10, 10), dy: rand(-6, 8), life: rand(500, 800), grow: true }
+  ],
   green: () => [{ w: rand(3, 6), h: 0, color: pick(["#4ade80", "#bbf7d0", "#22c55e"]), dx: rand(-14, 14), dy: rand(-34, -14), life: rand(450, 750), twinkle: true }]
 };
 

@@ -40,6 +40,7 @@ export function setupArcade(gameText = {}, settings = {}) {
   };
   measure();
   addEventListener("resize", measure, { passive: true });
+  addEventListener("platforms-changed", measure); // the earth cube grows or shrinks
 
   const toScene = (e) => {
     const r = stage.getBoundingClientRect();

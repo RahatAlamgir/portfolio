@@ -199,6 +199,8 @@ export function setupCrate(world, stage, crate) {
         vy -= GRAVITY * dt;
         height += vy * dt;
         x += vx * dt;
+        const wall = stage.earthPush?.(x, SIZE, height); // the big earth cube is a wall
+        if (wall != null) { x = wall; vx = -vx * 0.4; }
         rot += spin * dt;
         if (x < 0) { x = 0; vx = Math.abs(vx) * 0.5; spin = -spin * 0.5; }
         if (x > width - SIZE) { x = width - SIZE; vx = -Math.abs(vx) * 0.5; spin = -spin * 0.5; }
@@ -318,7 +320,16 @@ export function setupCrate(world, stage, crate) {
       vx = 0;
       return moved;
     },
-    bounceOff: bounceOffBody
+    bounceOff: bounceOffBody,
+    // The red cube's super charge slams into the box: it flies off
+    kick: (nextVx, nextVy) => {
+      if (held || broken) return false;
+      vx = nextVx;
+      vy = nextVy;
+      spin = nextVx * 0.5;
+      wake();
+      return true;
+    }
   };
 
   // Press and move: pick it up; let go to drop or throw it. (A plain click does nothing.)
@@ -384,6 +395,7 @@ export function setupCrate(world, stage, crate) {
 
   measure();
   addEventListener("resize", measure, { passive: true });
+  addEventListener("platforms-changed", measure); // the earth cube grows or shrinks
   document.addEventListener("visibilitychange", wake);
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake(); }).observe(world);
 }

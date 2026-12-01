@@ -6,6 +6,7 @@
    Sounds only play while the tab is visible and the mini-game is not open (it has its own sound). */
 
 import { createEngine } from "../audio/engine.js";
+import { controlBar } from "./world-controls.js";
 
 const engine = createEngine({ key: "worldSound", defaultMuted: true, volume: 0.2 });
 const lastPlayed = new Map();
@@ -63,12 +64,12 @@ export function sfx(name, strength = 1) {
 export function setupWorldSound(world, labels) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "world-sound";
+  button.className = "world-sound btn btn-outline"; // the same look as the buttons on the rest of the site
   const icon = document.createElement("span");
   icon.className = "ws-icon";
   icon.textContent = "♪";
   const word = document.createElement("span");
-  button.append(icon, word);
+  button.append(icon); // icon only: the label is for screen readers (aria-label), not shown
 
   const sync = () => {
     const off = engine.isMuted();
@@ -84,7 +85,7 @@ export function setupWorldSound(world, labels) {
     sync();
     if (!engine.isMuted()) SOUNDS.pop();
   });
-  world.append(button);
+  controlBar(world).append(button); // the sound button lives in the centred bar under the ground
   sync();
 
   // Sound was switched on in an earlier visit: the browser still wants a tap or key press before it plays anything

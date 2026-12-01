@@ -47,3 +47,9 @@ js/
                            The overlay window around it is js/motion/mini-game.js.
 ```
 
+
+
+- Red cube: a hidden angry meter (data/cube.json → personality.red.anger). When it is full it sometimes super charges at a cube (stuns it), the UFO (knocks it about, never breaks it), the box or the ball.
+- Yellow cube: sometimes does a spin jump, and sometimes spins while you carry it (personality.yellow.spinJump / dragSpin).
+
+- Earth cube (cracked grey-brown stone): every 6 to 10 seconds it grows three times bigger for a few seconds (data/cube.json → personality.earth). Big, it cannot move, be picked up, stunned or killed; cubes cannot walk through it, and things dropped on it stay on top (js/motion/earth-solid.js).

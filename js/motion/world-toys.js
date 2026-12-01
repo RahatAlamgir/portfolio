@@ -187,6 +187,8 @@ function setupBall(world, stage, ball) {
       vy -= GRAVITY * dt;
       height += vy * dt;
       x += vx * dt;
+      const wall = stage.earthPush?.(x, BALL, height); // the big earth cube is a wall
+      if (wall != null) { x = wall; vx = -vx * 0.7; }
 
       if (x < 0) { x = 0; vx = Math.abs(vx) * 0.7; }
       if (x > width - BALL) { x = width - BALL; vx = -Math.abs(vx) * 0.7; }
@@ -346,6 +348,7 @@ function setupBall(world, stage, ball) {
 
   measure();
   addEventListener("resize", measure, { passive: true });
+  addEventListener("platforms-changed", measure); // the earth cube grows or shrinks
   document.addEventListener("visibilitychange", wake);
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake(); }).observe(world);
 }

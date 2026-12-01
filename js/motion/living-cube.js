@@ -24,6 +24,8 @@
 import { GROUND, PLATFORM_THICK } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
 import { createTrail } from "./cube-trails.js";
+import { setupCubeSpawner } from "./cube-spawner.js";
+import { raiseEarth, installEarthWall } from "./earth-solid.js";
 
 const SIZE = 32;          // px, width and height of the cube (see .pet in footer-world.css)
 let GRAVITY = 1500;     // px / s²
@@ -48,16 +50,17 @@ let SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this l
 let REPLACE_AFTER_SECONDS = 30;
 
 // The characters. White is first (it is there from the start); every other cube that arrives is a random kind.
-const KINDS = ["red", "teal", "yellow", "purple", "green", "blue"]; // (white has no colour class)
+const KINDS = ["red", "teal", "yellow", "purple", "green", "blue", "earth"]; // (white has no colour class)
 let HOLO = { lifeSeconds: 60, letters: ["AI", "R"], letterEverySeconds: [4, 8], letterSeconds: 3 }; // the hologram cube (data/cube.json)
 let PERSONALITY = {
   white: {},
   holo: { mute: true },                                                         // the hologram cube: never speaks
   teal: { teleport: [3000, 10000] },                                          // ms between teleports
-  red: { avoidDistance: 150, fleeSpeed: 1.5 },                                // keeps this far from the others
-  yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1 }, // talks a lot, fast
+  red: { avoidDistance: 150, fleeSpeed: 1.5, anger: { perSecond: 1.6, near: 5, grab: 25, ufo: 15, stun: 10, chargeChance: 0.6, range: 520, speed: 6 } }, // keeps this far from the others; the hidden angry meter
+  yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1, spinJump: 0.3, dragSpin: [2.5, 6] }, // talks a lot, fast; spins in the air and while carried
   purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
   green: { guardian: true },
+  earth: { walk: 0.7, earth: { everySeconds: [6, 10], bigSeconds: [6, 10], scale: 3 } }, // grows into a big, solid block now and then
   blue: { psychic: { everySeconds: [8, 15], holdSeconds: [4, 6], liftMin: 55, liftMax: 95, rangeMin: 80, rangeMax: 220 } } // the psychic: lifts and moves things with its mind                                                   // can make one shield
 };
 
@@ -75,7 +78,13 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   const off = [];
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); off.push(() => target.removeEventListener(type, fn, opts)); };
   const teardown = () => { while (off.length) off.pop()(); };
+  on(window, "platforms-changed", () => measure()); // (the earth cube grew or shrank)
   const trail = createTrail(stage, character); // what it leaves behind while it is carried or thrown (see cube-trails.js)
+  if (mind.dragSpin) for (const side of ["back", "left", "right", "top", "bottom"]) { // the sides of the box, only seen while it spins in 3D
+    const face = document.createElement("span");
+    face.className = `pet-side pet-side-${side}`;
+    cube.append(face);
+  }
   if (mind.guardian) pet.classList.add("has-charge"); // shows that it still has its shield
 
   let width = stage.clientWidth; // in scene units: the scene is scaled down as a whole on small screens
@@ -109,6 +118,16 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   let charge = !!mind.guardian;  // green: the one shield it can make (it only comes back when this cube dies and a new one arrives)
   let shieldTimer = 0;
   let dead = false;              // killed by the red UFO: it is gone for good
+  let big = false;               // earth: grown big and solid (it cannot move, be moved, stunned or killed)
+  let bigLeft = 0;
+  let growIn = mind.earth ? rand(...mind.earth.everySeconds) : 0;
+  let lowerEarth = null;         // earth: takes its solid body out of the scene again
+  let anger = 0;                 // red: the hidden angry meter (0 to 100). Full = it may super charge at something.
+  let charging = null;           // red: { dir, left, air } while it is charging
+  let spinAngle = 0;             // yellow: the spin (degrees), see spinFor
+  let spinRate = 0;
+  let spinLeft = 0;
+  let dragSpinIn = 0;            // yellow: seconds until the next spin while it is carried
   let lastPointer = -1e9;
   let inView = false;
   let frameId = 0;
@@ -300,6 +319,9 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     const maxX = here === 0 ? width - SIZE : range.right - SIZE;
     fleeing = false;
 
+    // RED, when the angry meter is full, sometimes super charges at something instead
+    if (character === "red" && anger >= 100 && Math.random() < mind.anger.chargeChance && startCharge()) return;
+
     // RED does not like the others: it walks away from the nearest one (or hops over it when there is no room left)
     if (character === "red") {
       const near = nearestOther(mind.avoidDistance);
@@ -367,7 +389,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       mode = "walk"; // walk off the edge: it must clear the platform completely to fall
       target = Math.random() < 0.5 ? range.left - SIZE - 3 : range.right + 3;
     } else if (roll < 0.9) {
-      jump(rand(300, 360) * (mind.hopBoost ?? 1), 0); // a little hop on the spot (it bumps its head under a low platform)
+      if (character === "yellow" && Math.random() < mind.spinJump) spinJump();
+      else jump(rand(300, 360) * (mind.hopBoost ?? 1), 0); // a little hop on the spot (it bumps its head under a low platform)
       if (character === "purple") say("fast", 0.35);
     } else {
       look(Math.round(rand(-3, 3)), Math.round(rand(-2, 2))); // just look around
@@ -377,7 +400,110 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     timer = rand(0.8, 2.2);
   }
 
+  // ---- YELLOW: spinning. spinFor(direction, seconds) turns it once all the way round.
+  function spinFor(direction, seconds) {
+    spinLeft = seconds;
+    spinRate = (direction * 360) / seconds;
+    spinAngle = 0.01;
+  }
+  function spinJump() {
+    const up = rand(380, 470);
+    jump(up, Math.random() < 0.5 ? 0 : rand(-90, 90));
+    spinFor(Math.random() < 0.5 ? -1 : 1, ((2 * up) / GRAVITY) * 0.85);
+    say("fast", 0.4);
+  }
+
+  // ---- RED: the hidden angry meter and the super charge. It races at another cube, the UFO, the box or the ball.
+  // It only knocks them about: another cube is stunned, the UFO tumbles (it is never broken by it).
+  const bump = (amount) => { if (character === "red" && !charging) anger = Math.min(100, anger + amount); };
+
+  function startCharge() {
+    const a = mind.anger;
+    const cx = x + SIZE / 2;
+    const targets = [];
+    for (const other of registry) {
+      if (other.pet === pet || other.busy()) continue;
+      const o = other.state();
+      if (Math.abs(o.x - x) < a.range) targets.push({ x: o.x + SIZE / 2, h: o.height });
+    }
+    const u = stage.ufoRect?.();
+    if (u) {
+      const r = stage.getBoundingClientRect();
+      const k = r.width / stage.offsetWidth || 1;
+      const ux = (u.left + u.width / 2 - r.left) / k;
+      const uh = (r.bottom - u.bottom) / k - GROUND;
+      if (Math.abs(ux - cx) < a.range && uh < 260) targets.push({ x: ux, h: Math.max(0, uh) });
+    }
+    const box = stage.crateState?.();
+    if (box && !box.broken && !box.held && Math.abs(box.x - x) < a.range) targets.push({ x: box.x + box.size / 2, h: box.height });
+    const ball = stage.ballState?.();
+    if (ball && !ball.held && Math.abs(ball.x - x) < a.range) targets.push({ x: ball.x + ball.size / 2, h: ball.height });
+    if (!targets.length) return false;
+
+    const t = pickOne(targets);
+    const dir = Math.sign(t.x - cx) || facing;
+    facing = dir;
+    plan = null;
+    airSpeed = null;
+    fleeing = false;
+    charging = { dir, left: 1.2, air: false };
+    pet.classList.remove("is-furious");
+    pet.classList.add("is-charging");
+    lastSay = -1e9;
+    say("charge", 1);
+    sfx("ray");
+    if (t.h - height > 40) { // it is up high (the UFO): leap at it
+      jump(Math.min(Math.sqrt(2 * GRAVITY * (t.h - height + 30)), 820), dir * WALK * a.speed * 1.3);
+      charging.air = true;
+    } else { // on the same level: race along the ground (or the platform)
+      const range = surface === 0 ? { left: 0, right: width } : standingOn(surface) || { left: 0, right: width };
+      mode = "walk";
+      target = dir > 0 ? range.right - SIZE : range.left;
+    }
+    return true;
+  }
+  function endCharge() {
+    charging = null;
+    anger = 0;
+    pet.classList.remove("is-charging", "is-furious");
+    if (grounded) { vx = 0; mode = "idle"; timer = rand(1, 1.8); }
+  }
+  function chargeCheck(dt) {
+    if (!charging) return;
+    const dir = charging.dir;
+    charging.left -= dt;
+    if ((charging.air && grounded) || stun > 0 || dragging || beamed || swimming || dead) return endCharge();
+    const cx = x + SIZE / 2;
+    let hitSomething = false;
+    for (const other of registry) { // another cube: stunned
+      if (other.pet === pet) continue;
+      const o = other.state();
+      if (Math.abs(o.x - x) < SIZE * 0.9 && Math.abs(o.height - height) < SIZE * 0.9 && other.hit(dir, "red")) { hitSomething = true; break; }
+    }
+    if (!hitSomething) { // the UFO: knocked about
+      const u = stage.ufoRect?.();
+      if (u) {
+        const me = pet.getBoundingClientRect();
+        if (me.left < u.right && me.right > u.left && me.top < u.bottom && me.bottom > u.top) hitSomething = !!stage.ufoKnock(dir);
+      }
+    }
+    if (!hitSomething) {
+      const box = stage.crateState?.();
+      if (box && !box.broken && !box.held && Math.abs(box.x + box.size / 2 - cx) < (SIZE + box.size) / 2 && Math.abs(box.height - height) < SIZE) hitSomething = stage.crateApi.kick(dir * 520, 300);
+    }
+    if (!hitSomething) {
+      const ball = stage.ballState?.();
+      if (ball && !ball.held && Math.abs(ball.x + ball.size / 2 - cx) < (SIZE + ball.size) / 2 && Math.abs(ball.height - height) < SIZE) {
+        stage.ballApi.shove(ball.x + dir * 10, dir * 640, 340);
+        hitSomething = true;
+      }
+    }
+    if (hitSomething) { sfx("thunk"); squash("scale(1.35, 0.7)"); endCharge(); }
+    else if (charging.left <= 0) endCharge();
+  }
+
   function stunned() {
+    bump(mind.anger?.stun ?? 0);
     stun = STUN_SECONDS;
     mode = "idle";
     pet.classList.add("is-stunned");
@@ -393,7 +519,48 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     look(0, 0);
   }
 
+  // ---- EARTH: now and then it grows big. Big, it is a solid block (earth-solid.js) and does not move at all.
+  function startBig() {
+    const e = mind.earth;
+    const half = (SIZE * e.scale) / 2;
+    x = clamp(x, half - SIZE / 2, width - half - SIZE / 2); // room to grow on both sides
+    big = true;
+    bigLeft = rand(...e.bigSeconds);
+    mode = "idle";
+    plan = null;
+    vx = 0;
+    pet.classList.add("is-big");
+    lowerEarth = raiseEarth(stage, { left: x + SIZE / 2 - half, width: half * 2, height: SIZE * e.scale });
+    lastSay = -1e9;
+    say("earth", 0.8);
+    sfx("boom", 0.8);
+  }
+  function endBig() {
+    big = false;
+    growIn = rand(...mind.earth.everySeconds);
+    pet.classList.remove("is-big");
+    lowerEarth?.();
+    lowerEarth = null;
+    timer = rand(0.8, 1.6);
+    sfx("thunk");
+  }
+  function earthTick(dt) {
+    if (big) { bigLeft -= dt; if (bigLeft <= 0) endBig(); return; }
+    if (grounded && surface === 0 && mode === "idle" && !dragging && !beamed && stun <= 0 && !swimming && !dead && (growIn -= dt) <= 0) startBig();
+  }
+
   function step(dt, now) {
+    if (mind.earth) earthTick(dt);
+    if (character === "red" && !charging && anger < 100) {
+      anger = Math.min(100, anger + (mind.anger.perSecond + (nearestOther(150) ? mind.anger.near : 0)) * dt);
+      if (anger >= 100) pet.classList.add("is-furious"); // (a very small hint, the meter is hidden)
+    }
+    if (spinLeft > 0) {
+      spinLeft -= dt;
+      spinAngle += spinRate * dt;
+      if (spinLeft <= 0) { spinAngle = 0; spinRate = 0; }
+    }
+    if (spinAngle !== 0 && grounded && !dragging) { spinAngle = 0; spinLeft = 0; } // it landed: no more spinning
     if (trampCool > 0) trampCool -= dt;
     if (pondCool > 0) pondCool -= dt;
     if (swimming) {
@@ -405,8 +572,12 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       facing = swimDir;
       const edge = swimDir > 0 ? pond.right - SIZE / 2 - 8 : pond.left - SIZE / 2 + 8;
       if (swimLeft <= 0 || (swimDir > 0 ? x >= edge : x <= edge)) climbOut();
-    } else if (dragging || beamed) {
+    } else if (dragging || beamed || big) {
       // held by the mouse (or the tractor beam): x and height are set from outside (see the handlers below and handle.beam)
+      if (dragging && mind.dragSpin) { // yellow sometimes spins while it is carried
+        dragSpinIn -= dt;
+        if (dragSpinIn <= 0 && spinLeft <= 0) { spinFor(Math.random() < 0.5 ? -1 : 1, 0.55); dragSpinIn = rand(mind.dragSpin[0], mind.dragSpin[1]); sfx("hop"); }
+      }
     } else if (grounded) {
       if (mode === "walk") {
         const gap = target - x;
@@ -422,7 +593,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
             airSpeed = climb.sideways;
             airFrom = climb.top;
           }
-        } else { facing = Math.sign(gap); vx = facing * WALK * (mind.walk ?? 1) * (fleeing ? mind.fleeSpeed ?? 1 : 1); }
+        } else { facing = Math.sign(gap); vx = facing * WALK * (mind.walk ?? 1) * (fleeing ? mind.fleeSpeed ?? 1 : 1) * (charging ? mind.anger.speed : 1); }
       } else {
         vx = 0;
         if (stun > 0) {
@@ -502,6 +673,14 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       }
     }
 
+    // The big earth cube is a wall: nobody walks through it (standing on top of it is fine)
+    const wall = character !== "earth" && !dragging && !beamed ? stage.earthPush?.(x, SIZE, height) : null;
+    if (wall != null) {
+      x = clamp(wall, 0, width - SIZE);
+      vx = 0;
+      if (grounded && mode === "walk") { mode = "idle"; plan = null; timer = rand(0.3, 0.8); }
+    }
+    chargeCheck(dt);
     placeBubble();
 
     // Above the scene (held high, thrown, or falling from up there) the cube may leave the scene box
@@ -524,10 +703,14 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     } else if (grounded) {
       bounce = mode === "walk" ? -Math.abs(Math.sin(now / 1000 * 13)) * 2.5 : Math.sin(now / 1000 * 2.4) * -1.5;
     }
-    bob.style.transform = `translateY(${bounce.toFixed(2)}px) rotate(${tilt.toFixed(1)}deg)`;
+    if (charging) tilt = charging.dir * 10; // leaning into the charge
+    // a spin turns it around its upright axis (a joyful twirl, left to right): it becomes a real box with depth while it turns
+    const spinning = spinAngle !== 0;
+    if (pet.classList.contains("is-spinning") !== spinning) pet.classList.toggle("is-spinning", spinning);
+    bob.style.transform = `${spinning ? "perspective(380px) " : ""}translateY(${bounce.toFixed(2)}px) rotate(${tilt.toFixed(1)}deg)${spinning ? ` translateZ(-16px) rotateY(${spinAngle.toFixed(0)}deg) translateZ(16px)` : ""}`;
     pet.style.transform = `translate3d(${x.toFixed(1)}px, ${(-height).toFixed(1)}px, 0)`;
     // The trail: while it is held, carried by the beam, or flying after a throw
-    if (dragging || beamed || (thrown && !grounded && !swimming)) trail.tick(now, x + SIZE / 2, stage.offsetHeight - GROUND - height - SIZE / 2);
+    if (dragging || beamed || charging || (thrown && !grounded && !swimming)) trail.tick(now, x + SIZE / 2, stage.offsetHeight - GROUND - height - SIZE / 2);
     else trail.reset();
   }
 
@@ -547,10 +730,11 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   // Click or tap: it hops and squints happily
   pet.addEventListener("click", () => {
     if (justDragged) { justDragged = false; return; } // that was the end of a drag, not a click
-    if (!grounded || stun > 0 || dragging) return;
+    if (big || !grounded || stun > 0 || dragging) return;
     pet.classList.add("is-happy");
     setTimeout(() => pet.classList.remove("is-happy"), 700);
     jump(520, 0);
+    if (character === "yellow") spinFor(Math.random() < 0.5 ? -1 : 1, ((2 * 520) / GRAVITY) * 0.85); // yellow answers a poke with a spin jump
   });
 
   // Pick it up: press on the cube and move; let go to drop (or throw) it
@@ -560,7 +744,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     return { px: (e.clientX - r.left) / scale, ph: (r.bottom - e.clientY) / scale - GROUND };
   };
   pet.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (big || (e.pointerType === "mouse" && e.button !== 0)) return; // (big earth cannot be picked up)
     const s = toScene(e);
     grab = { id: e.pointerId, offX: s.px - x, offH: s.ph - height, sx: e.clientX, sy: e.clientY, moved: false, samples: [] };
     try { pet.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
@@ -584,6 +768,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       pet.classList.add("is-grabbed");
       say("grab", 0.5);
       sfx("pickup");
+      bump(mind.anger?.grab ?? 0);
+      if (mind.dragSpin) dragSpinIn = rand(1, 3);
       wake();
     }
     const s = toScene(e);
@@ -661,7 +847,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
 
   // The ball tells us when the cube kicked it; now and then it also just talks to itself
   on(window, "ball-kicked", (e) => { if (e.detail?.pet === pet) say("kick", 0.5); }); // only the cube that kicked it
-  on(window, "ufo-sighted", (e) => { if (e.detail?.pet === pet && !dead) { lastSay = -1e9; say(e.detail.kind === "red" ? "ufoRed" : "ufo"); } }); // only the one it is after
+  on(window, "ufo-sighted", (e) => { if (e.detail?.pet === pet && !dead) { bump(mind.anger?.ufo ?? 0); lastSay = -1e9; say(e.detail.kind === "red" ? "ufoRed" : "ufo"); } }); // only the one it is after
   // GREEN: when a UFO starts aiming at a cube (itself or another), it makes its one shield for that cube
   on(window, "ufo-aim", (e) => {
     if (!mind.guardian || !charge || dead || dragging || stun > 0 || swimming) return;
@@ -859,13 +1045,13 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     cube,
     state: () => ({ x, height, vx, facing, dragging }),
     // the UFO leaves a cube alone while it is held, stunned or swimming; a hit stuns it
-    busy: () => dragging || beamed || stun > 0 || swimming,
+    busy: () => dragging || beamed || big || stun > 0 || swimming,
     // Say something from one of the comment groups (the teal UFO makes cubes say things when it lifts or drops them)
     speak(group) { lastSay = -1e9; say(group, 1); },
     // The teal UFO's tractor beam holds the cube at this spot: `centre` is the middle of the cube, `bottom` the height of its feet,
     // both in scene units. Returns false when the cube cannot be held (somebody grabbed it with the mouse, or it is gone).
     beam(centre, bottom) {
-      if (dead || dragging) return false;
+      if (dead || dragging || big) return false;
       if (!beamed) {
         beamed = true;
         grounded = false;
@@ -908,7 +1094,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     // The teal UFO takes the cube away. It is not killed: the same kind comes back later (see "cube-taken" in setupLivingCube).
     // Returns false for the last cube (there is always one cube left) or one that is being held.
     takeAway() {
-      if (dead || character === "holo" || registry.length < 2 || dragging) return false;
+      if (dead || big || character === "holo" || registry.length < 2 || dragging) return false;
       dead = true;
       cancelAnimationFrame(frameId);
       registry.splice(registry.indexOf(handle), 1);
@@ -948,7 +1134,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     },
     // A hit stuns it. `flash` is the colour of whatever hit it ("blue" for the blue UFO); the box passes none.
     hit: (direction, flash = null) => {
-      if (dead || character === "holo" || dragging || stun > 0 || swimming) return false; // a hologram cannot be hurt
+      if (dead || big || character === "holo" || dragging || stun > 0 || swimming) return false; // (big earth cannot be hurt) // a hologram cannot be hurt
       bouncesLeft = 0;
       plan = null;
       airSpeed = null;
@@ -962,7 +1148,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     },
     // The red UFO kills it: it bursts into pieces and a little ghost floats up. The last cube is never killed.
     kill() {
-      if (dead || character === "holo" || registry.length < 2 || dragging || beamed) return false; // a hologram cannot be killed
+      if (dead || big || character === "holo" || registry.length < 2 || dragging || beamed) return false; // (big earth cannot be killed) // a hologram cannot be killed
       dead = true;
       cancelAnimationFrame(frameId);
       registry.splice(registry.indexOf(handle), 1);
@@ -1050,6 +1236,7 @@ export function setupLivingCube(settings = {}) {
   const first = world?.querySelector(".pet");
   if (!world || !stage || !first) return;
 
+  installEarthWall(stage);
   first.dataset.comments = JSON.stringify(settings.comments || {}); // what the cubes say, by situation (copied to every new cube)
   const registry = [];
   stage.cubes = registry;
@@ -1062,8 +1249,8 @@ export function setupLivingCube(settings = {}) {
   // A new cube drops in from the sky. It has a character of its own (see PERSONALITY), shown by its colour.
   // There is never more than one cube of each kind: `preferred` is used when that kind is not on screen already,
   // otherwise a random kind that is missing is used instead (and if every kind is here, or there are five cubes, nothing arrives).
-  function addCharacter(preferred = null) {
-    if (registry.length >= MAX_CUBES) return;
+  function addCharacter(preferred = null, manual = false) {
+    if (registry.length >= MAX_CUBES && !manual) return; // (the spawn menu below ignores the limit)
     const present = new Set(registry.map((c) => kindOf(c.pet)));
     const missing = ["white", ...KINDS].filter((k) => !present.has(k));
     if (!missing.length) return;
@@ -1073,6 +1260,9 @@ export function setupLivingCube(settings = {}) {
     stage.append(pet);
     createLivingCube(world, stage, pet, registry, { x: Math.random() * (stage.clientWidth - 40) + 4, height: 190 }).arrive();
   }
+
+  // The spawn menu under the ground: pick a colour and the cube drops in at once (see cube-spawner.js)
+  setupCubeSpawner(world, { kinds: ["white", ...KINDS], present: () => new Set(registry.map((c) => kindOf(c.pet))), spawn: (kind) => addCharacter(kind, true), kill: (kind) => registry.find((c) => kindOf(c.pet) === kind)?.kill() });
 
   // There is no fixed order: white is the first (already here), and every cube that arrives later is a RANDOM kind that is not
   // on screen yet. Only five cubes at a time.

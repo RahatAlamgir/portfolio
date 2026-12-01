@@ -23,7 +23,18 @@
     },
     "red": {
       "avoidDistance": 150,
-      "fleeSpeed": 1.5
+      "fleeSpeed": 1.5,
+      "anger": {
+        "perSecond": 8,
+        "near": 5,
+        "grab": 25,
+        "ufo": 15,
+        "stun": 10,
+        "chargeChance": 0.6,
+        "range": 520,
+        "speed": 6
+      },
+      "_about": "anger = the hidden angry meter (0-100): fills perSecond, extra near another cube (near/s), jumps when grabbed / a UFO shows up / stunned. When full, each time it decides what to do it super charges with chance chargeChance at a cube, UFO, box or ball within range px (speed = walk speed times). It stuns cubes, knocks UFOs about (never breaks them)."
     },
     "yellow": {
       "sayCooldown": 1000,
@@ -32,7 +43,13 @@
         1500,
         4000
       ],
-      "reactChance": 1
+      "reactChance": 1,
+      "spinJump": 0.3,
+      "dragSpin": [
+        2.5,
+        6
+      ],
+      "_about": "spinJump = chance a hop becomes a spin jump; dragSpin = seconds between spins while it is carried."
     },
     "purple": {
       "walk": 1.8,
@@ -56,6 +73,21 @@
         "liftMax": 95,
         "rangeMin": 80,
         "rangeMax": 220
+      }
+    },
+    "earth": {
+      "_about": "walk = speed factor. earth: every everySeconds (random) it grows to scale times its size for bigSeconds. Big, it cannot move, be moved, stunned or killed; it is a wall and a platform for everything else.",
+      "walk": 0.7,
+      "earth": {
+        "everySeconds": [
+          6,
+          10
+        ],
+        "bigSeconds": [
+          6,
+          10
+        ],
+        "scale": 3
       }
     }
   },
@@ -222,6 +254,20 @@
       "Mind power!",
       "Ta-da!",
       "I should do this more."
+    ],
+    "charge": [
+      "CHARGE!",
+      "I have had ENOUGH!",
+      "Out of my way!",
+      "RAAAH!",
+      "That is it!"
+    ],
+    "earth": [
+      "Stand back!",
+      "Time to grow!",
+      "I am a mountain now.",
+      "Nobody passes.",
+      "Feel the weight!"
     ]
   },
   "hologram": {

@@ -2,7 +2,7 @@
    clickable things. Fine pointers (mouse/trackpad) only;
    touch devices and reduced-motion visitors keep the normal cursor. */
 
-const INTERACTIVE = "a, button, .card, summary, [role='button'], label, input, select, textarea";
+const INTERACTIVE = "a, button, .card, summary, [role='button'], label, input, select, textarea, .cs-list li";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Classic arrow outline; the tip is at (3, 2) in a 24x24 box
