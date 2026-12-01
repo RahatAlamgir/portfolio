@@ -5,12 +5,11 @@
 import { controlBar } from "./world-controls.js";
 
 /** `kinds` = all the cube colours, `present()` = a Set of the colours on screen, `spawn(kind)` = make that cube.
-    The UFOs (red, blue, teal) are in the list too: they are called with the "ufo-spawn" event (see ufo.js). */
+*/
 export function setupCubeSpawner(world, { kinds: cubeKinds, present: cubesHere, spawn: spawnCube, kill: killCube }) {
-  const ufos = ["red", "blue", "teal"].map((k) => `ufo-${k}`);
-  const kinds = [...cubeKinds, ...ufos];
+  const kinds = cubeKinds;
   const present = () => new Set(cubesHere());
-  const spawn = (k) => (k.startsWith("ufo-") ? dispatchEvent(new CustomEvent("ufo-spawn", { detail: { kind: k.slice(4) } })) : spawnCube(k));
+  const spawn = spawnCube;
   const menu = document.createElement("div");
   menu.className = "cube-spawner";
   menu.innerHTML = '<div class="cs-select"><button type="button" class="cs-button" aria-haspopup="listbox" aria-expanded="false" aria-label="Cube to spawn"></button><ul class="cs-list" role="listbox" hidden></ul></div>' +
@@ -18,7 +17,7 @@ export function setupCubeSpawner(world, { kinds: cubeKinds, present: cubesHere, 
   const button = menu.querySelector(".cs-button");
   const list = menu.querySelector(".cs-list");
   const spawnButton = menu.querySelector(".cs-spawn");
-  const name = (k) => (k.startsWith("ufo-") ? `${k[4].toUpperCase()}${k.slice(5)} UFO` : k[0].toUpperCase() + k.slice(1));
+  const name = (k) => k[0].toUpperCase() + k.slice(1);
   let value = "";
 
   const build = () => {

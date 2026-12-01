@@ -26,6 +26,7 @@ import { sfx } from "./world-sound.js";
 import { createTrail } from "./cube-trails.js";
 import { setupCubeSpawner } from "./cube-spawner.js";
 import { raiseEarth, installEarthWall } from "./earth-solid.js";
+import { setupGhost } from "./ghost-cube.js";
 
 const SIZE = 32;          // px, width and height of the cube (see .pet in footer-world.css)
 let GRAVITY = 1500;     // px / s²
@@ -60,7 +61,7 @@ let PERSONALITY = {
   yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1, spinJump: 0.3, dragSpin: [2.5, 6] }, // talks a lot, fast; spins in the air and while carried
   purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
   green: { guardian: true },
-  magma: { magma: true },                                                      // dies in water, sets the wooden box on fire, hurts a red cube that charges it
+  magma: { magma: true, overheat: { everySeconds: [12, 18], redSeconds: 6, warnSeconds: 3.5, radius: 480 } },                                                      // dies in water, sets the wooden box on fire, hurts a red cube that charges it
   earth: { walk: 0.7, earth: { everySeconds: [6, 10], bigSeconds: [6, 10], scale: 3 } }, // grows into a big, solid block now and then
   blue: { psychic: { everySeconds: [8, 15], holdSeconds: [4, 6], liftMin: 55, liftMax: 95, rangeMin: 80, rangeMax: 220 } } // the psychic: lifts and moves things with its mind                                                   // can make one shield
 };
@@ -124,6 +125,9 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   let bigLeft = 0;
   let growIn = mind.earth ? rand(...mind.earth.everySeconds) : 0;
   let lowerEarth = null;         // earth: takes its solid body out of the scene again
+  let heatIn = mind.overheat ? rand(...mind.overheat.everySeconds) : 0; // magma: seconds until it overheats
+  let heatPhase = 0;             // magma: 0 = normal, 1 = red eyes but it moves as usual, 2 = shaking before the blast
+  let heating = 0;               // magma: seconds left in the current phase
   let anger = 0;                 // red: the hidden angry meter (0 to 100). Full = it may super charge at something.
   let charging = null;           // red: { dir, left, air } while it is charging
   let spinAngle = 0;             // yellow: the spin (degrees), see spinFor
@@ -203,7 +207,10 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   }
 
   function fallIn(impact = 300) {
-    if (mind.magma && handle.kill()) { steam(); splash(1); sfx("hiss"); return; } // magma and water do not mix (the last cube is spared)
+    if (mind.magma) {
+      if (heatPhase > 0) { stopHeating(); steam(); sfx("hiss"); } // red-hot: the water only cools it down (it swims out normal again)
+      else if (handle.kill()) { steam(); splash(1); sfx("hiss"); return; } // otherwise magma and water do not mix (the last cube is spared)
+    }
     swimming = true;
     swimTime = 0;
     swimLeft = rand(2.6, 4.2);
@@ -548,6 +555,80 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     look(0, 0);
   }
 
+  // ---- MAGMA: now and then it gets super hot: the eyes turn red, it shakes, then it blasts and stuns everyone around.
+  // Phase 1: the eyes turn red for redSeconds, and it carries on as usual. Phase 2: it stands still and shakes for warnSeconds. Then it blasts.
+  function startHeating() {
+    heatPhase = 1;
+    heating = mind.overheat.redSeconds;
+    pet.classList.add("is-hot");
+    lastSay = -1e9;
+    say("overheat", 1);
+    sfx("ray");
+  }
+  function startShaking() {
+    heatPhase = 2;
+    heating = mind.overheat.warnSeconds;
+    mode = "idle";
+    plan = null;
+    vx = 0;
+    pet.classList.add("is-overheating");
+    sfx("ray");
+  }
+  function stopHeating() { // cooled down (water, or it was grabbed while shaking): normal again
+    heatPhase = 0;
+    heating = 0;
+    heatIn = rand(...mind.overheat.everySeconds);
+    pet.classList.remove("is-hot", "is-overheating");
+  }
+  function blast() {
+    const radius = mind.overheat.radius;
+    const cx = x + SIZE / 2;
+    const cy = stage.offsetHeight - GROUND - height - SIZE / 2; // from the top of the scene
+    stopHeating();
+    sfx("boom", 1.2);
+    squash("scale(1.4, 0.7)");
+    const ring = document.createElement("span");
+    ring.className = "shock-ring";
+    ring.style.cssText = `left:${cx - radius}px;top:${cy - radius}px;width:${radius * 2}px;height:${radius * 2}px`;
+    stage.append(ring);
+    const anim = ring.animate([{ transform: "scale(0.05)", opacity: 0.95 }, { transform: "scale(1)", opacity: 0 }], { duration: 650, easing: "ease-out" });
+    anim.finished.then(() => ring.remove(), () => ring.remove());
+    setTimeout(() => ring.remove(), 1000);
+    for (const other of registry) { // every cube in reach is stunned and thrown back (the big earth cube does not care)
+      if (other.pet === pet) continue;
+      const o = other.state();
+      const dx = o.x + SIZE / 2 - cx;
+      if (Math.hypot(dx, o.height + SIZE / 2 - (height + SIZE / 2)) < radius) other.hit(dx >= 0 ? 1 : -1, "red");
+    }
+    const u = stage.ufoRect?.(); // a UFO in reach is knocked about
+    if (u) {
+      const r = stage.getBoundingClientRect();
+      const k = r.width / stage.offsetWidth || 1;
+      const ux = (u.left + u.width / 2 - r.left) / k;
+      const uh = (r.bottom - (u.top + u.height / 2)) / k - GROUND;
+      if (Math.hypot(ux - cx, uh - (height + SIZE / 2)) < radius) stage.ufoKnock?.(ux >= cx ? 1 : -1);
+    }
+    const box = stage.crateState?.();
+    if (box && !box.broken && !box.held && Math.abs(box.x + box.size / 2 - cx) < radius) stage.crateApi.kick((box.x >= x ? 1 : -1) * 520, 380);
+    const ball = stage.ballState?.();
+    if (ball && !ball.held && Math.abs(ball.x + ball.size / 2 - cx) < radius) stage.ballApi.shove(ball.x, (ball.x >= x ? 1 : -1) * 640, 420);
+  }
+  function magmaTick(dt) {
+    if (heatPhase === 1) { // red eyes: it moves normally
+      if ((heating -= dt) <= 0 && !dead && !dragging && !beamed && stun <= 0 && !swimming) startShaking();
+      return;
+    }
+    if (heatPhase === 2) {
+      if (dragging || beamed || stun > 0 || swimming || dead) return stopHeating(); // grabbed or hurt while shaking: it cools down again
+      mode = "idle";
+      vx = 0;
+      timer = Math.max(timer, 0.5); // it stands still while it shakes
+      if ((heating -= dt) <= 0) blast();
+      return;
+    }
+    if (grounded && mode === "idle" && !dragging && !beamed && stun <= 0 && !swimming && !dead && (heatIn -= dt) <= 0) startHeating();
+  }
+
   // ---- EARTH: now and then it grows big. Big, it is a solid block (earth-solid.js) and does not move at all.
   function startBig() {
     const e = mind.earth;
@@ -580,6 +661,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
 
   function step(dt, now) {
     if (mind.earth) earthTick(dt);
+    if (mind.overheat) magmaTick(dt);
     if (character === "red" && !charging && anger < 100) {
       anger = Math.min(100, anger + (mind.anger.perSecond + (nearestOther(150) ? mind.anger.near : 0)) * dt);
       if (anger >= 100) pet.classList.add("is-furious"); // (a very small hint, the meter is hidden)
@@ -743,7 +825,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     bob.style.transform = `${spinning ? "perspective(380px) " : ""}translateY(${bounce.toFixed(2)}px) rotate(${tilt.toFixed(1)}deg)${spinning ? ` translateZ(-16px) rotateY(${spinAngle.toFixed(0)}deg) translateZ(16px)` : ""}`;
     pet.style.transform = `translate3d(${x.toFixed(1)}px, ${(-height).toFixed(1)}px, 0)`;
     // The trail: while it is held, carried by the beam, or flying after a throw
-    if (dragging || beamed || charging || (thrown && !grounded && !swimming)) trail.tick(now, x + SIZE / 2, stage.offsetHeight - GROUND - height - SIZE / 2);
+    if (!pet.classList.contains("is-possessed") && (dragging || beamed || charging || (thrown && !grounded && !swimming))) trail.tick(now, x + SIZE / 2, stage.offsetHeight - GROUND - height - SIZE / 2);
     else trail.reset();
   }
 
@@ -1279,6 +1361,7 @@ export function setupLivingCube(settings = {}) {
   const template = first.cloneNode(true); // a clean copy, for the cubes that arrive later
   createLivingCube(world, stage, first, registry);
 
+  const ghosts = setupGhost(world, stage, template, registry, settings.ghost); // the ghost cube (ghost-cube.js)
   const kindOf = (pet) => KINDS.find((k) => pet.classList.contains(`pet-${k}`)) || "white";
 
   // A new cube drops in from the sky. It has a character of its own (see PERSONALITY), shown by its colour.
@@ -1297,7 +1380,12 @@ export function setupLivingCube(settings = {}) {
   }
 
   // The spawn menu under the ground: pick a colour and the cube drops in at once (see cube-spawner.js)
-  setupCubeSpawner(world, { kinds: ["white", ...KINDS], present: () => new Set(registry.map((c) => kindOf(c.pet))), spawn: (kind) => addCharacter(kind, true), kill: (kind) => registry.find((c) => kindOf(c.pet) === kind)?.kill() });
+  setupCubeSpawner(world, {
+    kinds: ["white", ...KINDS, "ghost"],
+    present: () => new Set([...registry.map((c) => kindOf(c.pet)), ...(ghosts.present() ? ["ghost"] : [])]),
+    spawn: (kind) => (kind === "ghost" ? ghosts.spawn() : addCharacter(kind, true)),
+    kill: (kind) => (kind === "ghost" ? ghosts.banish() : registry.find((c) => kindOf(c.pet) === kind)?.kill())
+  });
 
   // There is no fixed order: white is the first (already here), and every cube that arrives later is a RANDOM kind that is not
   // on screen yet. Only five cubes at a time.

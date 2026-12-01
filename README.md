@@ -55,3 +55,9 @@ js/
 - Earth cube (cracked grey-brown stone): every 6 to 10 seconds it grows three times bigger for a few seconds (data/cube.json → personality.earth). Big, it cannot move, be picked up, stunned or killed; cubes cannot walk through it, and things dropped on it stay on top (js/motion/earth-solid.js).
 
 - Magma cube (dark red with glowing lava): dies in water (steam), sets the wooden box on fire when it touches it, and a red cube that super charges it is stunned instead.
+
+- Ghost cube (js/motion/ghost-cube.js, data/cube.json → ghost): floats through everything, shows up at random and leaves after about 10 seconds. It cannot be killed; grabbing it banishes it. Sometimes it possesses another cube, which then flies around until the ghost lowers it again (or you grab it).
+
+- Magma cube overheats now and then (data/cube.json → personality.magma.overheat): the eyes turn red, it shakes, then it blasts and stuns every cube close by.
+
+- Magma overheating has two steps: red eyes for 6 s (it moves as usual, and water cools it down instead of killing it), then 3.5 s of shaking, then the blast.

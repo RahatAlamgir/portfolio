@@ -91,8 +91,17 @@
       }
     },
     "magma": {
-      "_about": "Dies when it touches water (not the last cube), sets the wooden box on fire when it touches it, and a red cube that super charges it is the one that gets stunned.",
-      "magma": true
+      "_about": "Dies when it touches water (not the last cube), sets the wooden box on fire, and a red cube that super charges it is stunned instead. overheat: every everySeconds (random) its eyes turn red for redSeconds (it moves as usual; water cools it down and it does not die then), then it shakes for warnSeconds and blasts: every cube within radius px is stunned.",
+      "magma": true,
+      "overheat": {
+        "everySeconds": [
+          12,
+          18
+        ],
+        "redSeconds": 6,
+        "warnSeconds": 3.5,
+        "radius": 480
+      }
     }
   },
   "comments": {
@@ -278,6 +287,12 @@
       "That burns!",
       "Why is it so hot?!",
       "Ouch! Do not touch the lava."
+    ],
+    "overheat": [
+      "I am getting so hot...",
+      "Stand back! I am going to blow!",
+      "Too... hot...",
+      "Hot hot HOT!"
     ]
   },
   "hologram": {
@@ -292,5 +307,19 @@
       8
     ],
     "letterSeconds": 3
+  },
+  "ghost": {
+    "_about": "The ghost cube floats through everything, cannot be killed (grabbing it banishes it) and leaves after lifeSeconds. It drifts by every everySeconds (random range); with possessChance it possesses another cube for possessSeconds: the cube flies around, and if you grab it the ghost leaves and the cube is normal again.",
+    "lifeSeconds": 10,
+    "everySeconds": [
+      45,
+      100
+    ],
+    "possessChance": 0.6,
+    "possessSeconds": [
+      4,
+      5.5
+    ],
+    "speed": 110
   }
 }

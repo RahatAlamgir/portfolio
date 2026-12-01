@@ -809,3 +809,26 @@
 .steam-puff { position: absolute; z-index: 5; border-radius: 50%; background: rgba(226, 232, 240, 0.7); pointer-events: none; }
 /* MAGMA's eyes are bright with a dark rim, so they show on the dark, glowing lava */
 .pet.pet-magma .pet-eye { background: #fffbeb; box-shadow: 0 0 0 1.5px #1a0408, 0 0 6px 1px #fde047; }
+
+/* GHOST: a pale see-through cube that floats through everything (js/motion/ghost-cube.js). A cube it possesses glows and flies. */
+.pet.pet-ghost { z-index: 5; cursor: pointer; }
+.pet.pet-ghost .pet-cube {
+  background: rgba(226, 232, 255, 0.55);
+  border-radius: 14px 14px 6px 6px;
+  box-shadow: 0 0 18px 4px rgba(186, 200, 255, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.5);
+  animation: ghost-wobble 1.8s ease-in-out infinite alternate;
+}
+.pet.pet-ghost .pet-eye { background: #1e1b4b; }
+@keyframes ghost-wobble { to { transform: scale(1.06, 0.95); } }
+.pet.is-possessed .pet-cube { box-shadow: 0 0 22px 6px rgba(186, 200, 255, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.55); filter: brightness(1.2); }
+.pet.is-possessed .pet-eye { background: #c7d2fe; box-shadow: 0 0 6px 2px #a5b4fc; }
+
+/* MAGMA: yellow eyes; when it gets super hot the eyes turn red, it shakes and glows white-hot, then it blasts (a ring flies out) */
+.pet.pet-magma .pet-eye { background: #fde047; box-shadow: 0 0 0 1.5px #1a0408, 0 0 6px 1px #f59e0b; }
+.pet.pet-magma.is-overheating .pet-eye { background: #ef4444; box-shadow: 0 0 0 1.5px #1a0408, 0 0 9px 3px #dc2626; }
+.pet.pet-magma.is-overheating .pet-cube { animation: magma-hot 0.09s linear infinite; box-shadow: inset 0 0 0 1px #2a0610, 0 0 30px 10px rgba(255, 140, 40, 0.95); filter: brightness(1.35) saturate(1.3); }
+@keyframes magma-hot { 0% { transform: translate(-1.5px, 0); } 50% { transform: translate(1.5px, -1px); } 100% { transform: translate(0, 1px); } }
+.shock-ring { position: absolute; z-index: 5; border-radius: 50%; border: 4px solid rgba(255, 170, 60, 0.95); box-shadow: 0 0 24px 6px rgba(255, 110, 30, 0.7), inset 0 0 24px 4px rgba(255, 110, 30, 0.45); pointer-events: none; }
+
+/* MAGMA, first phase of overheating: only the eyes turn red */
+.pet.pet-magma.is-hot .pet-eye { background: #ef4444; box-shadow: 0 0 0 1.5px #1a0408, 0 0 9px 3px #dc2626; }
