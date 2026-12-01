@@ -89,6 +89,10 @@
         ],
         "scale": 3
       }
+    },
+    "magma": {
+      "_about": "Dies when it touches water (not the last cube), sets the wooden box on fire when it touches it, and a red cube that super charges it is the one that gets stunned.",
+      "magma": true
     }
   },
   "comments": {
@@ -268,6 +272,12 @@
       "I am a mountain now.",
       "Nobody passes.",
       "Feel the weight!"
+    ],
+    "burn": [
+      "Ow! Hot, hot, hot!",
+      "That burns!",
+      "Why is it so hot?!",
+      "Ouch! Do not touch the lava."
     ]
   },
   "hologram": {

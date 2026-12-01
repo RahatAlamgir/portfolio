@@ -25,6 +25,7 @@ const SOUNDS = {
   crack:    () => { engine.noise({ time: 0.3, volume: 0.5, from: 5000, to: 300 }); engine.tone({ freq: 260, to: 70, time: 0.2, type: "sawtooth", volume: 0.25 }); },
   whoosh:   () => engine.noise({ time: 0.5, volume: 0.35, from: 400, to: 3500, type: "bandpass" }),
   hiss:     () => engine.noise({ time: 0.45, volume: 0.3, from: 6000, to: 1800, type: "highpass" }),
+  hiss:     () => engine.noise({ time: 0.55, volume: 0.35, from: 7000, to: 2500 }),
   pop:      () => engine.tone({ freq: 300, to: 900, time: 0.1, type: "triangle", volume: 0.4 }),
   thunk:    () => { engine.noise({ time: 0.12, volume: 0.5, from: 1200, to: 120 }); engine.tone({ freq: 120, to: 60, time: 0.15, type: "sawtooth", volume: 0.35 }); },
   ball:     (k) => engine.tone({ freq: 360 + 160 * k, to: 220, time: 0.09, type: "sine", volume: 0.35 * Math.min(1, k + 0.2) }),

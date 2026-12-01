@@ -33,6 +33,11 @@ const RECIPES = {
     { w: rand(3, 6), h: 0, color: pick(["rgb(143,126,111)", "rgb(108,93,80)", "rgb(168,150,127)", "rgb(75,63,53)"]), dx: rand(-12, 12), dy: rand(16, 42), life: rand(450, 750), shrink: true },
     { w: rand(8, 14), h: 0, color: "rgba(168,150,127,0.4)", round: true, dx: rand(-10, 10), dy: rand(-6, 8), life: rand(500, 800), grow: true }
   ],
+  // magma: glowing embers that rise
+  magma: () => [
+    { w: rand(3, 6), h: 0, color: pick(["#f97316", "#fbbf24", "#fde047", "#dc2626"]), dx: rand(-12, 12), dy: rand(-46, -18), life: rand(450, 800), shrink: true },
+    { w: rand(2, 4), h: 0, color: pick(["#fde047", "#fff7ed"]), dx: rand(-16, 16), dy: rand(-30, -8), life: rand(300, 500), twinkle: true }
+  ],
   green: () => [{ w: rand(3, 6), h: 0, color: pick(["#4ade80", "#bbf7d0", "#22c55e"]), dx: rand(-14, 14), dy: rand(-34, -14), life: rand(450, 750), twinkle: true }]
 };
 

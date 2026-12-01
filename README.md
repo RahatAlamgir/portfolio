@@ -53,3 +53,5 @@ js/
 - Yellow cube: sometimes does a spin jump, and sometimes spins while you carry it (personality.yellow.spinJump / dragSpin).
 
 - Earth cube (cracked grey-brown stone): every 6 to 10 seconds it grows three times bigger for a few seconds (data/cube.json → personality.earth). Big, it cannot move, be picked up, stunned or killed; cubes cannot walk through it, and things dropped on it stay on top (js/motion/earth-solid.js).
+
+- Magma cube (dark red with glowing lava): dies in water (steam), sets the wooden box on fire when it touches it, and a red cube that super charges it is stunned instead.

@@ -50,7 +50,7 @@ let SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this l
 let REPLACE_AFTER_SECONDS = 30;
 
 // The characters. White is first (it is there from the start); every other cube that arrives is a random kind.
-const KINDS = ["red", "teal", "yellow", "purple", "green", "blue", "earth"]; // (white has no colour class)
+const KINDS = ["red", "teal", "yellow", "purple", "green", "blue", "earth", "magma"]; // (white has no colour class)
 let HOLO = { lifeSeconds: 60, letters: ["AI", "R"], letterEverySeconds: [4, 8], letterSeconds: 3 }; // the hologram cube (data/cube.json)
 let PERSONALITY = {
   white: {},
@@ -60,10 +60,12 @@ let PERSONALITY = {
   yellow: { sayCooldown: 1000, bubbleMs: 1500, chatter: [1500, 4000], reactChance: 1, spinJump: 0.3, dragSpin: [2.5, 6] }, // talks a lot, fast; spins in the air and while carried
   purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
   green: { guardian: true },
+  magma: { magma: true },                                                      // dies in water, sets the wooden box on fire, hurts a red cube that charges it
   earth: { walk: 0.7, earth: { everySeconds: [6, 10], bigSeconds: [6, 10], scale: 3 } }, // grows into a big, solid block now and then
   blue: { psychic: { everySeconds: [8, 15], holdSeconds: [4, 6], liftMin: 55, liftMax: 95, rangeMin: 80, rangeMax: 220 } } // the psychic: lifts and moves things with its mind                                                   // can make one shield
 };
 
+const EYE_RANGE = 220; // px (on the screen): the eyes only follow the mouse cursor when it is this close to the cube
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
@@ -184,7 +186,24 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   }
 
   // It falls into the pond (walked in, landed in it, or was dropped in it) and swims to a bank
+  // Steam: a few grey puffs that rise from where the magma cube went into the water
+  function steam() {
+    const cx = x + SIZE / 2;
+    const top = stage.offsetHeight - GROUND - 6;
+    for (let i = 0; i < 9; i += 1) {
+      const size = rand(8, 16);
+      const puff = document.createElement("span");
+      puff.className = "steam-puff";
+      puff.style.cssText = `left:${cx - size / 2 + rand(-14, 14)}px;top:${top}px;width:${size}px;height:${size}px`;
+      stage.append(puff);
+      const anim = puff.animate([{ transform: "translateY(0) scale(0.6)", opacity: 0.8 }, { transform: `translateY(${-rand(30, 70)}px) scale(2)`, opacity: 0 }], { duration: rand(700, 1200), delay: i * 40, easing: "ease-out", fill: "backwards" });
+      anim.finished.then(() => puff.remove(), () => puff.remove());
+      setTimeout(() => puff.remove(), 2200);
+    }
+  }
+
   function fallIn(impact = 300) {
+    if (mind.magma && handle.kill()) { steam(); splash(1); sfx("hiss"); return; } // magma and water do not mix (the last cube is spared)
     swimming = true;
     swimTime = 0;
     swimLeft = rand(2.6, 4.2);
@@ -478,7 +497,17 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     for (const other of registry) { // another cube: stunned
       if (other.pet === pet) continue;
       const o = other.state();
-      if (Math.abs(o.x - x) < SIZE * 0.9 && Math.abs(o.height - height) < SIZE * 0.9 && other.hit(dir, "red")) { hitSomething = true; break; }
+      if (Math.abs(o.x - x) >= SIZE * 0.9 || Math.abs(o.height - height) >= SIZE * 0.9) continue;
+      if (other.kind === "magma") { // too hot: the red cube is the one that gets stunned
+        pet.classList.add("is-zapped-red");
+        setTimeout(() => pet.classList.remove("is-zapped-red"), 350);
+        stunned();
+        lastSay = -1e9;
+        say("burn", 1);
+        hitSomething = true;
+        break;
+      }
+      if (other.hit(dir, "red")) { hitSomething = true; break; }
     }
     if (!hitSomething) { // the UFO: knocked about
       const u = stage.ufoRect?.();
@@ -680,6 +709,10 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       vx = 0;
       if (grounded && mode === "walk") { mode = "idle"; plan = null; timer = rand(0.3, 0.8); }
     }
+    if (mind.magma && !dead) { // the wooden box burns when the magma cube touches it
+      const box = stage.crateState?.();
+      if (box && !box.broken && Math.abs(box.x + box.size / 2 - (x + SIZE / 2)) < (SIZE + box.size) / 2 && Math.abs(box.height - height) < SIZE) stage.crateApi.ignite?.();
+    }
     chargeCheck(dt);
     placeBubble();
 
@@ -834,11 +867,12 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
-        lastPointer = performance.now();
         const r = cube.getBoundingClientRect();
         const dx = pointer.clientX - (r.left + r.width / 2);
         const dy = pointer.clientY - (r.top + r.height / 2);
         const len = Math.hypot(dx, dy) || 1;
+        if (len > EYE_RANGE) { lastPointer = -1e9; return; } // too far away: it looks where it is going again
+        lastPointer = performance.now();
         const reach = Math.min(1, len / 160);
         look((dx / len) * 3 * reach, (dy / len) * 3 * reach);
       });
@@ -1043,6 +1077,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   const handle = {
     pet,
     cube,
+    kind: character,
     state: () => ({ x, height, vx, facing, dragging }),
     // the UFO leaves a cube alone while it is held, stunned or swimming; a hit stuns it
     busy: () => dragging || beamed || big || stun > 0 || swimming,

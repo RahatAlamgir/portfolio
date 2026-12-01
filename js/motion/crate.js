@@ -321,6 +321,8 @@ export function setupCrate(world, stage, crate) {
       return moved;
     },
     bounceOff: bounceOffBody,
+    // The magma cube touches it: it catches fire
+    ignite: () => { if (broken) return; ignite(); wake(); },
     // The red cube's super charge slams into the box: it flies off
     kick: (nextVx, nextVy) => {
       if (held || broken) return false;
