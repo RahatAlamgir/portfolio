@@ -71,7 +71,7 @@
     "customCursor": true,
     "clickPixels": true,
     "secretGame": true,
-    "autoLiteMode": true
+    "autoLiteMode": false
   },
   "stats": [
     {
