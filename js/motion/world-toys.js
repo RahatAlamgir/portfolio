@@ -7,6 +7,7 @@
 import { GROUND } from "../components/footer-world.js";
 import { setupCrate } from "./crate.js";
 import { sfx } from "./world-sound.js";
+import { worldIdle } from "./world-pause.js";
 
 const GRAVITY = 1500;   // px / s²
 const BOUNCE = 0.62;    // how much speed the ball keeps after a bounce
@@ -240,10 +241,10 @@ function setupBall(world, stage, ball) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt, now);
-    frameId = inView && !document.hidden ? requestAnimationFrame(frame) : 0;
+    frameId = inView && !worldIdle() ? requestAnimationFrame(frame) : 0;
   }
   function wake() {
-    if (frameId || !inView || document.hidden) return;
+    if (frameId || !inView || worldIdle()) return;
     last = performance.now();
     frameId = requestAnimationFrame(frame);
   }

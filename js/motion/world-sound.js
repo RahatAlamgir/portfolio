@@ -7,6 +7,7 @@
 
 import { createEngine } from "../audio/engine.js";
 import { controlBar } from "./world-controls.js";
+import { worldIdle } from "./world-pause.js";
 
 const engine = createEngine({ key: "worldSound", defaultMuted: true, volume: 0.2 });
 const lastPlayed = new Map();
@@ -54,7 +55,7 @@ const COOLDOWN = { hop: 120, land: 120, ball: 90, knock: 120, boing: 150, splash
 
 /** Play a footer-world sound. Does nothing unless the visitor has switched sound on. */
 export function sfx(name, strength = 1) {
-  if (!engine.ready || document.hidden || document.querySelector(".game-overlay")) return;
+  if (!engine.ready || worldIdle()) return;
   const now = performance.now();
   if (now - (lastPlayed.get(name) || 0) < (COOLDOWN[name] ?? 40)) return;
   lastPlayed.set(name, now);

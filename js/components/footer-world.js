@@ -22,7 +22,7 @@ const PLATFORMS = [
 ];
 
 // Scenery on the ground, `left` in %. `size` scales the pixel unit.
-const TREES = [{ left: 27, size: 1.1 }, { left: 55, size: 0.9 }, { left: 79, size: 1.2 }];
+const TREES = [{ left: 27, size: 1.4 }, { left: 61, size: 1.1 }, { left: 79, size: 1.35 }];
 const BUSHES = [{ left: 17 }, { left: 70 }];
 const FLOWERS = [{ left: 11 }, { left: 29 }, { left: 38 }, { left: 58 }, { left: 74 }, { left: 97 }];
 const ROCKS = [{ left: 36 }, { left: 94 }];
@@ -38,7 +38,7 @@ const BALL_LEFT = 43;
 // a bird sits in a tree; birds fly by. The sky is always night (stars, moon); the lamps switch the lights and the fireflies.
 const LAMPS = [{ left: 20 }, { left: 67 }];
 // A campfire (click it to put it out or light it again) and a pond with a fish that jumps
-const FIRE_LEFT = 61.5;
+const FIRE_PLATFORM = PLATFORMS[2]; // the campfire burns on the middle low platform
 const CRATE_LEFT = 73.5; // a wooden box you can push, drag and throw
 const POND_LEFT = 44.5;
 const STARS = [[6, 14], [13, 38], [21, 10], [29, 30], [37, 12], [46, 36], [54, 9], [63, 26], [71, 14], [79, 40], [86, 11], [93, 30], [17, 52], [58, 48]];
@@ -126,7 +126,7 @@ export function createFooterWorld(text, cvUrl) {
     // The water in front of the cube: the part of the cube that is under the surface looks wet
     at("pond-front", { left: `${POND_LEFT}%` }),
     el("span", { className: "crate", style: `left:${CRATE_LEFT}%` }),
-    at("fire", { left: `${FIRE_LEFT}%` }, [
+    at("fire", { left: `calc(${FIRE_PLATFORM.left}% + ${FIRE_PLATFORM.offset + FIRE_PLATFORM.width / 2 - 12}px)`, bottom: `${GROUND + FIRE_PLATFORM.top}px` }, [
       el("span", { className: "f-glow" }),
       el("span", { className: "f-log a" }),
       el("span", { className: "f-log b" }),

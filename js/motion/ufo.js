@@ -18,6 +18,7 @@ import { GROUND } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
 import { createHologram } from "./hologram.js";
 import { tealScript, resolveLinks } from "./ufo-teal.js";
+import { worldIdle } from "./world-pause.js";
 
 // The chance a visit is the red UFO, by how many cubes there are: 1 cube 0%, 2 cubes 40%, 3 cubes 60%, 4 cubes 80%, 5 cubes 100% (the rest is blue)
 // Which UFO comes when the footer is on screen, by the number of cubes (percent; data/ufo.json → footerChances).
@@ -166,7 +167,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
 
   // Is the footer scene on screen? (the red and blue UFOs only come then)
   const footerOnScreen = () => {
-    if (!world || world.getClientRects().length === 0) return false;
+    if (!stage?.cubes || world.getClientRects().length === 0) return false; // (the footer world loads when the footer comes near: footer-loader.js)
     const r = world.getBoundingClientRect();
     return r.top < innerHeight - 80 && r.bottom > 80;
   };
@@ -408,6 +409,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
 
       function frame(now) {
         if (done) return;
+        if (worldIdle()) { last = now; requestAnimationFrame(frame); return; } // the project details or the game are open: stand still
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
         if (state !== "held") age += dt;
@@ -582,7 +584,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
   (async function hologramCubeSchedule() {
     for (;;) {
       await wait(HOLO_CUBE_EVERY * 1000);
-      while (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) await wait(1000);
+      while (visiting || worldIdle() || document.querySelector("dialog[open], .game-overlay")) await wait(1000);
       visiting = true;
       try { await visit("teal", { footer: footerOnScreen(), job: "project" }); } finally { visiting = false; }
     }
@@ -616,7 +618,7 @@ export function setupUfo(gameText, settings = {}, profile = {}) {
     for (;;) {
       await wait(rand(MIN_WAIT, MAX_WAIT));
       // Not while the tab is in the background, a project popup or the mini-game is open, or a visit is going on
-      if (visiting || document.hidden || document.querySelector("dialog[open], .game-overlay")) continue;
+      if (visiting || worldIdle() || document.querySelector("dialog[open], .game-overlay")) continue;
       // Away from the footer it is always the teal UFO; in the footer the colour is drawn by chance (FOOTER_CHANCES)
       const footer = footerOnScreen();
       const cubes = stage?.cubes?.length ?? 0;

@@ -8,6 +8,7 @@
 
 import { GROUND } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
+import { worldIdle } from "./world-pause.js";
 
 const GRAVITY = 1500;      // px / s²
 const BOUNCE = 0.32;
@@ -316,11 +317,11 @@ export function setupWeapons(settings = {}) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt);
-    running = (items.length > 0 || bullets.length > 0) && !document.hidden;
+    running = (items.length > 0 || bullets.length > 0) && !worldIdle();
     if (running) requestAnimationFrame(frame);
   }
   function wake() {
-    if (running || document.hidden) return;
+    if (running || worldIdle()) return;
     running = true;
     last = performance.now();
     requestAnimationFrame(frame);

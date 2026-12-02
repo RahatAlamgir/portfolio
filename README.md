@@ -61,3 +61,12 @@ js/
 - Magma cube overheats now and then (data/cube.json → personality.magma.overheat): the eyes turn red, it shakes, then it blasts and stuns every cube close by.
 
 - Magma overheating has two steps: red eyes for 6 s (it moves as usual, and water cools it down instead of killing it), then 3.5 s of shaking, then the blast.
+
+## Loading and pausing (speed)
+
+- The footer world (cubes, box, ball, weapons, machines, spawn menu, sound button and the machines' CSS) is only downloaded when the
+  footer is about 900 px from the screen: `js/core/footer-loader.js`. Its timers (cube arrivals) count from that moment.
+  The UFOs and the floating cubes live all over the page, so they still start when the browser is idle (`js/core/motion.js`).
+  A UFO treats the footer as absent until the footer world has loaded.
+- When the project details or the mini-game are open (or the tab is hidden), the cubes, UFOs, floating cubes and the world's
+  sounds stand still and use no CPU: `js/motion/world-pause.js` (every loop asks `worldIdle()`) and `css/base/paused.css`.

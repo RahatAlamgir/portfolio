@@ -1,0 +1,8 @@
+/* While the project details or the mini-game are open (js/motion/world-pause.js adds `world-paused` to <html>),
+   the footer world, the UFOs and the floating cubes stand still. Nobody is looking at them. */
+
+.world-paused .pet-world *,
+.world-paused .ufo-layer *,
+.world-paused .cube-layer * {
+  animation-play-state: paused !important;
+}

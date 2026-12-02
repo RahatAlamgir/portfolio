@@ -12,6 +12,7 @@
 
 import { GROUND } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
+import { worldIdle } from "./world-pause.js";
 
 const SIZE = 28;           // px
 const CUBE = 32;           // px, the living cube
@@ -62,7 +63,7 @@ export function setupCrate(world, stage, crate) {
   const measure = () => {
     width = stage.clientWidth;
     pond = pondEl ? { left: pondEl.offsetLeft, right: pondEl.offsetLeft + pondEl.offsetWidth } : null;
-    fire = fireEl ? { left: fireEl.offsetLeft, right: fireEl.offsetLeft + fireEl.offsetWidth } : null;
+    fire = fireEl ? { left: fireEl.offsetLeft, right: fireEl.offsetLeft + fireEl.offsetWidth, base: Math.max(0, parseFloat(fireEl.style.bottom) - GROUND) } : null;
     tramp = trampEl ? { left: trampEl.offsetLeft, right: trampEl.offsetLeft + trampEl.offsetWidth } : null;
     platforms = [...world.querySelectorAll(".platform")].map((p) => ({
       left: p.offsetLeft, right: p.offsetLeft + p.offsetWidth, top: Number(p.dataset.top)
@@ -72,7 +73,7 @@ export function setupCrate(world, stage, crate) {
 
   const overPond = () => pond && x + SIZE / 2 > pond.left + 6 && x + SIZE / 2 < pond.right - 6;
   const overTramp = () => tramp && x + SIZE / 2 > tramp.left + 4 && x + SIZE / 2 < tramp.right - 4;
-  const inFire = () => fire && fireEl && x + SIZE > fire.left + 6 && x < fire.right - 6 && height < 22;
+  const inFire = () => fire && fireEl && x + SIZE > fire.left + 6 && x < fire.right - 6 && height >= fire.base - 4 && height < fire.base + 22; // (the fire stands on a platform)
 
   // Pieces of wood (or ash) fly out of the box
   function shatter(ash) {
@@ -276,10 +277,10 @@ export function setupCrate(world, stage, crate) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt);
-    frameId = inView && !document.hidden ? requestAnimationFrame(frame) : 0;
+    frameId = inView && !worldIdle() ? requestAnimationFrame(frame) : 0;
   }
   function wake() {
-    if (frameId || !inView || document.hidden) return;
+    if (frameId || !inView || worldIdle()) return;
     last = performance.now();
     frameId = requestAnimationFrame(frame);
   }

@@ -54,11 +54,80 @@
   align-items: center;
   transform: translateX(-50%);
 }
-.tree-crown { display: block; height: calc(var(--v) * 3); background: var(--leaf); }
-.tree-crown.c1 { width: calc(var(--v) * 4); }
-.tree-crown.c2 { width: calc(var(--v) * 7); background: var(--leaf-2); }
-.tree-crown.c3 { width: calc(var(--v) * 10); }
-.tree-trunk { display: block; width: calc(var(--v) * 2); height: calc(var(--v) * 4); background: var(--trunk); }
+/* Tree: three stepped layers of leaves, each lit from the top left and shaded underneath, with leaf speckles,
+   on a trunk that is darker on its right side, has a branch and flares out into roots. */
+.tree {
+  --leaf-hi: color-mix(in srgb, var(--accent) 62%, var(--bg));
+  --leaf-lo: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  --trunk-lo: color-mix(in srgb, var(--text) 14%, var(--bg));
+}
+.tree::after { /* soft shadow on the grass */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--v) * -0.5);
+  width: calc(var(--v) * 11);
+  height: calc(var(--v) * 1.2);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  z-index: -1;
+}
+.tree-crown {
+  position: relative;
+  display: block;
+  height: calc(var(--v) * 3);
+  background: var(--leaf);
+  box-shadow:
+    inset calc(var(--v) * 0.6) calc(var(--v) * 0.6) 0 0 var(--leaf-hi),   /* light edge, top left */
+    inset calc(var(--v) * -0.6) calc(var(--v) * -0.8) 0 0 var(--leaf-lo); /* shade, bottom right */
+}
+.tree-crown::before { /* leaf speckles */
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 26%;
+  width: calc(var(--v) * 0.8);
+  height: calc(var(--v) * 0.8);
+  background: var(--leaf-hi);
+  box-shadow:
+    calc(var(--v) * 2.2) calc(var(--v) * 0.9) 0 var(--leaf-lo),
+    calc(var(--v) * 4.2) calc(var(--v) * -0.2) 0 var(--leaf-hi),
+    calc(var(--v) * 5.6) calc(var(--v) * 1.1) 0 var(--leaf-lo);
+}
+.tree-crown.c1 { width: calc(var(--v) * 5); margin-bottom: calc(var(--v) * -0.4); border-radius: calc(var(--v) * 1.4) calc(var(--v) * 1.4) 0 0; }
+.tree-crown.c2 { width: calc(var(--v) * 8); margin-bottom: calc(var(--v) * -0.4); background: var(--leaf-2); border-radius: calc(var(--v) * 1.2) calc(var(--v) * 1.2) 0 0; }
+.tree-crown.c3 { width: calc(var(--v) * 11); border-radius: calc(var(--v) * 1.2) calc(var(--v) * 1.2) calc(var(--v) * 0.6) calc(var(--v) * 0.6); }
+.tree-crown.c3::before { left: 10%; top: 34%; }
+.tree-trunk {
+  position: relative;
+  display: block;
+  width: calc(var(--v) * 2);
+  height: calc(var(--v) * 4);
+  background: var(--trunk);
+  box-shadow: inset calc(var(--v) * -0.7) 0 0 0 var(--trunk-lo);
+}
+.tree-trunk::before { /* a short branch */
+  content: "";
+  position: absolute;
+  left: calc(var(--v) * -1.2);
+  top: calc(var(--v) * 1);
+  width: calc(var(--v) * 1.4);
+  height: calc(var(--v) * 0.8);
+  background: var(--trunk);
+  transform: skewY(-25deg);
+}
+.tree-trunk::after { /* roots */
+  content: "";
+  position: absolute;
+  left: calc(var(--v) * -0.7);
+  bottom: 0;
+  width: calc(var(--v) * 3.4);
+  height: calc(var(--v) * 0.9);
+  background: var(--trunk);
+  border-radius: calc(var(--v) * 0.9) calc(var(--v) * 0.9) 0 0;
+  box-shadow: inset calc(var(--v) * -0.7) 0 0 0 var(--trunk-lo);
+}
 
 .bush {
   bottom: var(--ground);
@@ -832,3 +901,43 @@
 
 /* MAGMA, first phase of overheating: only the eyes turn red */
 .pet.pet-magma.is-hot .pet-eye { background: #ef4444; box-shadow: 0 0 0 1.5px #1a0408, 0 0 9px 3px #dc2626; }
+
+/* CAMPFIRE, nicer: a ring of stones, crossed logs with lighter ends, a flame with a bright core and a flickering side tongue */
+.fire::before { /* the stones in front */
+  content: "";
+  position: absolute;
+  left: calc(var(--u) * -1); bottom: calc(var(--u) * -0.4);
+  width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.4);
+  background: color-mix(in srgb, var(--text) 30%, var(--bg));
+  border-radius: 2px 3px 1px 1px;
+  box-shadow:
+    calc(var(--u) * 1.8) calc(var(--u) * 0.3) 0 color-mix(in srgb, var(--text) 22%, var(--bg)),
+    calc(var(--u) * 3.6) calc(var(--u) * 0.3) 0 color-mix(in srgb, var(--text) 26%, var(--bg)),
+    calc(var(--u) * 5.4) 0 0 color-mix(in srgb, var(--text) 20%, var(--bg)),
+    calc(var(--u) * 7) calc(var(--u) * 0.1) 0 color-mix(in srgb, var(--text) 28%, var(--bg));
+  z-index: 3;
+}
+.f-log { background: linear-gradient(var(--trunk) 0 55%, color-mix(in srgb, var(--trunk) 60%, #000) 55%); box-shadow: inset calc(var(--u) * 0.5) 0 0 0 color-mix(in srgb, #fbbf24 55%, var(--trunk)); }
+.f-flame { z-index: 1; filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.65)); }
+.f-flame::before { /* the hot white-yellow core */
+  content: "";
+  position: absolute;
+  left: 30%; bottom: 0;
+  width: 40%; height: 55%;
+  background: linear-gradient(to top, #fef3c7, #fffbeb);
+  clip-path: polygon(30% 0, 70% 0, 70% 30%, 100% 30%, 100% 100%, 0 100%, 0 30%, 30% 30%);
+  opacity: 0.9;
+}
+.f-flame::after { /* a small tongue on the side */
+  content: "";
+  position: absolute;
+  right: -28%; bottom: 18%;
+  width: 34%; height: 36%;
+  background: linear-gradient(to top, #f97316, #fbbf24);
+  clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%, 0 40%, 40% 40%);
+}
+.motion .f-flame::after { animation: tongue 0.8s steps(2) infinite; }
+@keyframes tongue { 50% { transform: translate(-1px, 4px) scale(0.8); } }
+.f-glow { background: radial-gradient(circle, rgba(251, 146, 60, 0.5), rgba(249, 115, 22, 0.16) 42%, transparent 68%); }
+.f-spark { background: #fbbf24; box-shadow: 0 0 4px #f97316; }
+.fire.is-out .f-flame::before, .fire.is-out .f-flame::after { display: none; }

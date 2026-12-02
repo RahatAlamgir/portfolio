@@ -8,6 +8,7 @@
 
 import { GROUND } from "../components/footer-world.js";
 import { sfx } from "./world-sound.js";
+import { worldIdle } from "./world-pause.js";
 
 const SIZE = 32;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -87,7 +88,7 @@ export function setupGhost(world, stage, template, registry, settings = {}) {
     if (!g) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    if (!document.hidden && !g.leaving) {
+    if (!worldIdle() && !g.leaving) {
       g.age += dt;
       if (g.mode === "float") {
         if ((g.retarget -= dt) <= 0) wander(g);
@@ -151,7 +152,7 @@ export function setupGhost(world, stage, template, registry, settings = {}) {
   (async function visits() {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, rand(...cfg.everySeconds) * 1000));
-      if (inView && !document.hidden && !ghost) spawn();
+      if (inView && !worldIdle() && !ghost) spawn();
     }
   })();
 

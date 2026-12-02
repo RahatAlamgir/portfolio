@@ -11,6 +11,8 @@ import { setupSecretGame } from "../motion/secret-game.js";
 import { setupTyped } from "../motion/typed.js";
 import { setupDialogClose } from "../motion/dialog-close.js";
 import { isPhone } from "./device.js";
+import { lazyFooterWorld } from "./footer-loader.js";
+import { watchWorldPause } from "../motion/world-pause.js";
 
 // Which effects are on. data/site.json → "effects": { "cursorGlow": false, ... }. A missing key means "on".
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -40,6 +42,7 @@ export function initMotion(site, profile = {}, settings = {}) {
     return;
   }
   document.documentElement.classList.add("motion");
+  watchWorldPause(); // the cubes and UFOs stand still while the project details or the game are open
   if (on("autoLiteMode")) import("../motion/performance-guard.js").then((m) => m.watchPerformance()); // slow page: turn the extras off by itself
 
   if (hasHover()) {
@@ -57,28 +60,18 @@ export function initMotion(site, profile = {}, settings = {}) {
   if (on("typedText")) setupTyped();
   if (on("secretGame")) setupSecretGame(site.ui.game);
   if (on("dialogAnimations")) setupDialogClose();
-  // The footer world, the floating cubes and the UFOs are the biggest part of the code: they are downloaded after the page
-  // is shown (when the browser is idle), all at once, and then started in this order.
-  const startWorld = async () => {
-    const [floating, living, toys, ufo, sound, weapons, dome, arcade] = await Promise.all([
+  // Two parts, both downloaded only when they are needed:
+  // - the floating cubes and the UFOs live all over the page: they start when the browser is idle after the page is shown;
+  // - the footer world (cubes, box, ball, weapons, machines, spawn menu, sound button) waits until the footer is about to come into
+  //   view (js/core/footer-loader.js).
+  const startPage = async () => {
+    const [floating, ufo] = await Promise.all([
       on("floatingCubes") ? import("../motion/floating-cubes.js") : null,
-      on("livingCube") ? import("../motion/living-cube.js") : null,
-      on("worldToys") ? import("../motion/world-toys.js") : null,
-      on("ufo") ? import("../motion/ufo.js") : null,
-      on("worldSound") ? import("../motion/world-sound.js") : null,
-      on("weapons") ? import("../motion/weapons.js") : null,
-      on("shieldDome") ? import("../motion/shield-dome.js") : null,
-      on("arcade") ? import("../motion/arcade.js") : null
+      on("ufo") ? import("../motion/ufo.js") : null
     ]);
     floating?.setupFloatingCubes();
-    living?.setupLivingCube(settings.cube);
-    toys?.setupWorldToys();
-    weapons?.setupWeapons(settings.ufo?.weapons); // what a broken blue UFO drops
-    arcade?.setupArcade(site.ui.game, settings.ufo?.arcade); // what a broken red UFO leaves behind
-    dome?.setupShieldDome(settings.ufo?.shield);  // the machine the teal UFO drops
     ufo?.setupUfo(site.ui.game, settings.ufo, profile);
-    const world = document.querySelector(".pet-world");
-    if (world) sound?.setupWorldSound(world, site.footer); // sound stays off until the visitor switches it on
   };
-  (window.requestIdleCallback || ((fn) => setTimeout(fn, 300)))(startWorld, { timeout: 1500 });
+  lazyFooterWorld({ on, site, settings });
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 300)))(startPage, { timeout: 1500 });
 }

@@ -27,6 +27,7 @@ import { createTrail } from "./cube-trails.js";
 import { setupCubeSpawner } from "./cube-spawner.js";
 import { raiseEarth, installEarthWall } from "./earth-solid.js";
 import { setupGhost } from "./ghost-cube.js";
+import { worldIdle } from "./world-pause.js";
 
 const SIZE = 32;          // px, width and height of the cube (see .pet in footer-world.css)
 let GRAVITY = 1500;     // px / s²
@@ -834,10 +835,10 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     step(dt, now);
-    frameId = (inView || now < keepAwake) && !document.hidden ? requestAnimationFrame(frame) : 0;
+    frameId = (inView || now < keepAwake) && !worldIdle() ? requestAnimationFrame(frame) : 0;
   }
   function wake() {
-    if (frameId || !(inView || performance.now() < keepAwake) || document.hidden || dead) return;
+    if (frameId || !(inView || performance.now() < keepAwake) || worldIdle() || dead) return;
     last = performance.now();
     frameId = requestAnimationFrame(frame);
   }
@@ -987,7 +988,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, rand(...(mind.chatter ?? [18000, 34000]))));
       if (dead) return;
-      if (inView && !document.hidden && grounded && !dragging && stun <= 0) say(character === "yellow" && Math.random() < 0.7 ? "yap" : "idle");
+      if (inView && !worldIdle() && grounded && !dragging && stun <= 0) say(character === "yellow" && Math.random() < 0.7 ? "yap" : "idle");
     }
   })();
 
@@ -1077,7 +1078,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       return list;
     };
 
-    const canConcentrate = () => !dead && inView && !document.hidden && grounded && !dragging && !beamed && stun <= 0 && !swimming;
+    const canConcentrate = () => !dead && inView && !worldIdle() && grounded && !dragging && !beamed && stun <= 0 && !swimming;
 
     function useMind() {
       return new Promise((resolve) => {
@@ -1150,7 +1151,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
       for (;;) {
         await new Promise((resolve) => setTimeout(resolve, rand(...mind.teleport)));
         if (dead) return;
-        if (inView && !document.hidden && !dragging) teleport();
+        if (inView && !worldIdle() && !dragging) teleport();
       }
     })();
   }
@@ -1389,7 +1390,8 @@ export function setupLivingCube(settings = {}) {
 
   // There is no fixed order: white is the first (already here), and every cube that arrives later is a RANDOM kind that is not
   // on screen yet. Only five cubes at a time.
-  SPAWN_AFTER_SECONDS.slice(0, MAX_CUBES - 1).forEach((seconds) => setTimeout(() => addCharacter(null), Math.max(0, seconds * 1000 - performance.now())));
+  setTimeout(() => addCharacter(null), 600); // the footer starts with two cubes: the white one and one random kind dropping in
+  SPAWN_AFTER_SECONDS.slice(0, MAX_CUBES - 2).forEach((seconds) => setTimeout(() => addCharacter(null), seconds * 1000)); // (counted from when the footer world started: footer-loader.js)
   // A killed cube is replaced after a while by a new one of a RANDOM kind that is not on screen right now
   // (the one that was just killed counts too).
   addEventListener("cube-died", () => setTimeout(() => addCharacter(null), REPLACE_AFTER_SECONDS * 1000));

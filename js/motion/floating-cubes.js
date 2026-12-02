@@ -7,6 +7,7 @@
    reduced-motion visitors (see motion.js). If the footer world is switched off, the cubes rise from the page bottom. */
 
 import { PHONE_QUERY } from "../core/device.js";
+import { worldIdle } from "./world-pause.js";
 
 const SPEED_MIN = 26;       // px / s
 const SPEED_MAX = 46;
@@ -79,6 +80,7 @@ export function setupFloatingCubes() {
       running = false;
       return;
     }
+    if (worldIdle()) { running = false; return; } // paused (details / game open, or the tab is hidden): the loop starts again on resume
     const dt = Math.min((now - last) / 1000, MAX_FRAME);
     last = now;
 
@@ -161,5 +163,6 @@ export function setupFloatingCubes() {
     prefill();
     start();
   });
+  document.addEventListener("visibilitychange", () => { if (!running && !worldIdle() && !phone.matches) start(); });
   start();
 }
