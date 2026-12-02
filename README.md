@@ -70,3 +70,5 @@ js/
   A UFO treats the footer as absent until the footer world has loaded.
 - When the project details or the mini-game are open (or the tab is hidden), the cubes, UFOs, floating cubes and the world's
   sounds stand still and use no CPU: `js/motion/world-pause.js` (every loop asks `worldIdle()`) and `css/base/paused.css`.
+
+- Robot cube (`css/components/robot-cube.css`, parts added in `js/motion/living-cube.js`): rolls on tank treads (no steps), jumps on a spring, has an antenna, and breaks apart when it is dropped from a very high place (`personality.robot.breakFall`, 230 px; a drop of about 120 px only stuns it in `data/cube.json`).

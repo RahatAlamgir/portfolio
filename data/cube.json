@@ -102,6 +102,22 @@
         "warnSeconds": 3.5,
         "radius": 480
       }
+    },
+    "robot": {
+      "walk": 0.85,
+      "jumpUp": 125,
+      "robot": {
+        "springUp": [
+          430,
+          500
+        ],
+        "springUpHigh": [
+          330,
+          380
+        ],
+        "breakFall": 230,
+        "_about": "Rolls on tank treads, jumps on a spring. A drop of about 120 px stuns it (like the others); a drop of breakFall px or more breaks it apart."
+      }
     }
   },
   "comments": {
@@ -293,6 +309,13 @@
       "Stand back! I am going to blow!",
       "Too... hot...",
       "Hot hot HOT!"
+    ],
+    "robot": [
+      "Beep boop.",
+      "Rolling out.",
+      "Spring system: ready.",
+      "Antenna signal: strong.",
+      "Calculating the best route..."
     ]
   },
   "hologram": {

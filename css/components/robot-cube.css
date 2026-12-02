@@ -1,0 +1,96 @@
+/* ROBOT cube: a metal box on tank treads, with an antenna and a spring under it (the parts are added by js/motion/living-cube.js).
+   It rolls instead of walking, jumps on its spring, and breaks apart when it falls from a high place. Loaded with the footer world. */
+
+.pet.pet-robot .pet-cube {
+  border-radius: 4px;
+  background: linear-gradient(160deg, #cbd5e1 0%, #94a3b8 55%, #7b8aa0 100%);
+  box-shadow: inset 0 0 0 1.5px #475569, inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(15, 23, 42, 0.25), 0 0 10px rgba(148, 163, 184, 0.35);
+}
+.pet.pet-robot .pet-cube::before { /* the dark visor the eyes sit in */
+  content: "";
+  position: absolute;
+  left: 4px; right: 4px; top: 6px; height: 15px;
+  border-radius: 3px;
+  background: #0f172a;
+  box-shadow: inset 0 0 0 1px #334155;
+}
+.pet.pet-robot .pet-cube::after { /* rivets in the corners and a vent under the visor */
+  content: "";
+  position: absolute;
+  left: 2px; top: 2px;
+  width: 2px; height: 2px;
+  background: #334155;
+  box-shadow: 26px 0 0 #334155, 0 24px 0 #334155, 26px 24px 0 #334155,
+    8px 20px 0 #475569, 11px 20px 0 #475569, 14px 20px 0 #475569, 17px 20px 0 #475569;
+}
+.pet.pet-robot .pet-eye { background: #22d3ee; border-radius: 1px; width: 5px; box-shadow: 0 0 6px 1px #22d3ee; z-index: 1; }
+.pet.pet-robot .pet-eye:first-child { left: 8px; }
+.pet.pet-robot .pet-eye:last-child { right: 8px; }
+.pet.pet-robot.is-stunned .pet-eye { box-shadow: none; }
+
+/* the antenna: a thin stick with a light that blinks */
+.rb-antenna {
+  position: absolute;
+  left: 15px; bottom: 32px;
+  width: 2px; height: 10px;
+  background: #64748b;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.rb-ball {
+  position: absolute;
+  left: -2px; top: -4px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 0 0 6px 2px rgba(248, 113, 113, 0.8);
+}
+.motion .rb-ball { animation: rb-blink 1.4s steps(1) infinite; }
+@keyframes rb-blink { 55% { background: #7f1d1d; box-shadow: none; } }
+.pet.pet-robot.is-rolling .rb-antenna { animation: rb-sway 0.5s ease-in-out infinite alternate; }
+.pet.pet-robot.is-air .rb-antenna { transform: rotate(-6deg) scaleY(0.9); }
+@keyframes rb-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.pet.pet-robot.is-stunned .rb-ball { background: #475569; box-shadow: none; animation: none; }
+
+/* the tank treads: a chain band over two wheels */
+.rb-tread {
+  position: absolute;
+  left: -3px; bottom: -2px;
+  width: 38px; height: 10px;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(90deg, #0f172a 0 3px, #475569 3px 5px) 0 0 / 100% 100%,
+    #1e293b;
+  box-shadow: inset 0 0 0 1.5px #0b1220, 0 1px 0 rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.rb-tread::before,
+.rb-tread::after { /* the two wheels */
+  content: "";
+  position: absolute;
+  top: 1.5px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #cbd5e1 0 1.2px, #64748b 1.4px 100%);
+  box-shadow: 0 0 0 1px #0b1220;
+}
+.rb-tread::before { left: 2px; }
+.rb-tread::after { right: 2px; }
+.pet.pet-robot.is-rolling .rb-tread { animation: rb-chain 0.18s linear infinite; }
+.pet.pet-robot.roll-left.is-rolling .rb-tread { animation-direction: reverse; }
+@keyframes rb-chain { to { background-position: 5px 0, 0 0; } }
+
+/* the spring under it: it only shows while it is in the air */
+.rb-spring {
+  position: absolute;
+  left: 11px; top: 100%;
+  width: 10px; height: 11px;
+  margin-top: 1px;
+  transform-origin: 50% 0;
+  opacity: 0;
+  background: repeating-linear-gradient(0deg, #e2e8f0 0 2px, transparent 2px 4px);
+  border-left: 1.5px solid #94a3b8;
+  border-right: 1.5px solid #94a3b8;
+  pointer-events: none;
+}
+.pet.pet-robot.is-air .rb-spring { opacity: 1; }

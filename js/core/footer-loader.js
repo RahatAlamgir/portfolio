@@ -35,6 +35,7 @@ export function lazyFooterWorld({ on, site, settings }) {
       if (on("weapons")) addCss("weapons");
       if (on("shieldDome")) addCss("shield-dome");
       if (on("arcade")) addCss("arcade");
+      if (on("livingCube")) addCss("robot-cube");
       const [living, toys, sound, weapons, dome, arcade] = await Promise.all([
         on("livingCube") ? import("../motion/living-cube.js") : null,
         on("worldToys") ? import("../motion/world-toys.js") : null,

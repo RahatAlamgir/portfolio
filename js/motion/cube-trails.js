@@ -38,6 +38,11 @@ const RECIPES = {
     { w: rand(3, 6), h: 0, color: pick(["#f97316", "#fbbf24", "#fde047", "#dc2626"]), dx: rand(-12, 12), dy: rand(-46, -18), life: rand(450, 800), shrink: true },
     { w: rand(2, 4), h: 0, color: pick(["#fde047", "#fff7ed"]), dx: rand(-16, 16), dy: rand(-30, -8), life: rand(300, 500), twinkle: true }
   ],
+  // robot: grey and yellow bits of metal and a few blue sparks
+  robot: () => [
+    { w: rand(3, 6), h: 0, color: pick(["#94a3b8", "#cbd5e1", "#64748b", "#fbbf24"]), dx: rand(-14, 14), dy: rand(10, 40), life: rand(450, 750), shrink: true },
+    { w: rand(2, 4), h: 0, color: pick(["#67e8f9", "#e0f2fe"]), dx: rand(-16, 16), dy: rand(-24, -6), life: rand(250, 450), twinkle: true }
+  ],
   green: () => [{ w: rand(3, 6), h: 0, color: pick(["#4ade80", "#bbf7d0", "#22c55e"]), dx: rand(-14, 14), dy: rand(-34, -14), life: rand(450, 750), twinkle: true }]
 };
 

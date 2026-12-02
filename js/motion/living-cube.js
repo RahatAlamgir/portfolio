@@ -52,7 +52,7 @@ let SHIELD_RECHARGE_SECONDS = 60; // the green cube can make a new shield this l
 let REPLACE_AFTER_SECONDS = 30;
 
 // The characters. White is first (it is there from the start); every other cube that arrives is a random kind.
-const KINDS = ["red", "teal", "yellow", "purple", "green", "blue", "earth", "magma"]; // (white has no colour class)
+const KINDS = ["red", "teal", "yellow", "purple", "green", "blue", "earth", "magma", "robot"]; // (white has no colour class)
 let HOLO = { lifeSeconds: 60, letters: ["AI", "R"], letterEverySeconds: [4, 8], letterSeconds: 3 }; // the hologram cube (data/cube.json)
 let PERSONALITY = {
   white: {},
@@ -63,6 +63,7 @@ let PERSONALITY = {
   purple: { walk: 1.8, jumpUp: 190, hopBoost: 1.45 },                          // runs fast; can jump up to the high platforms from the ground
   green: { guardian: true },
   magma: { magma: true, overheat: { everySeconds: [12, 18], redSeconds: 6, warnSeconds: 3.5, radius: 480 } },                                                      // dies in water, sets the wooden box on fire, hurts a red cube that charges it
+  robot: { walk: 0.85, jumpUp: 125, robot: { springUp: [430, 500], springUpHigh: [330, 380], breakFall: 230 } }, // rolls on tank treads, jumps on a spring, breaks when it falls from a high place
   earth: { walk: 0.7, earth: { everySeconds: [6, 10], bigSeconds: [6, 10], scale: 3 } }, // grows into a big, solid block now and then
   blue: { psychic: { everySeconds: [8, 15], holdSeconds: [4, 6], liftMin: 55, liftMax: 95, rangeMin: 80, rangeMax: 220 } } // the psychic: lifts and moves things with its mind                                                   // can make one shield
 };
@@ -88,6 +89,12 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     const face = document.createElement("span");
     face.className = `pet-side pet-side-${side}`;
     cube.append(face);
+  }
+  let springEl = null;
+  if (mind.robot) { // the robot's parts: an antenna with a blinking light, tank treads (a chain over two wheels) and a spring under it
+    const part = (cls, kids = []) => { const el = document.createElement("span"); el.className = cls; kids.forEach((k) => el.append(k)); return el; };
+    springEl = part("rb-spring");
+    bob.append(springEl, part("rb-antenna", [part("rb-ball")]), part("rb-tread"));
   }
   if (mind.guardian) pet.classList.add("has-charge"); // shows that it still has its shield
 
@@ -136,6 +143,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   let spinLeft = 0;
   let dragSpinIn = 0;            // yellow: seconds until the next spin while it is carried
   let lastPointer = -1e9;
+  let peak = 0;                  // robot: the highest point of the current fall (it breaks when it lands far below it)
   let inView = false;
   let frameId = 0;
   let last = 0;
@@ -319,8 +327,13 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     vy = speedUp;
     vx = speedSide;
     if (speedSide) facing = Math.sign(speedSide);
-    squash("scale(0.85, 1.2)");
-    sfx("hop");
+    if (springEl) { // the spring squeezes, then shoots out
+      springEl.animate([{ transform: "scaleY(0.25)" }, { transform: "scaleY(1.5)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 380, easing: "ease-out" });
+      sfx("boing");
+    } else {
+      squash("scale(0.85, 1.2)");
+      sfx("hop");
+    }
   }
 
   // The nearest other cube on about the same level, if it is within `distance` (or null)
@@ -387,7 +400,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
 
     // Hopping down onto a lower platform
     const drops = platforms
-      .filter((p) => p.top < here)
+      .filter((p) => p.top < here && !(mind.robot && here + 26 - p.top >= mind.robot.breakFall)) // (the robot does not jump down from where the fall would break it)
       .map((p) => {
         const diff = p.top - here;
         const speedUp = Math.sqrt(2 * GRAVITY * 26);
@@ -412,11 +425,12 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     } else if (roll < 0.7) {
       mode = "walk";
       target = rand(minX, maxX);
-    } else if (roll < 0.78 && here > 0) {
+    } else if (roll < 0.78 && here > 0 && !(mind.robot && here >= mind.robot.breakFall)) {
       mode = "walk"; // walk off the edge: it must clear the platform completely to fall
       target = Math.random() < 0.5 ? range.left - SIZE - 3 : range.right + 3;
     } else if (roll < 0.9) {
       if (character === "yellow" && Math.random() < mind.spinJump) spinJump();
+      else if (mind.robot) jump(rand(...(here === 0 ? mind.robot.springUp : mind.robot.springUpHigh)), 0); // the robot's spring: a big bounce on the spot
       else jump(rand(300, 360) * (mind.hopBoost ?? 1), 0); // a little hop on the spot (it bumps its head under a low platform)
       if (character === "purple") say("fast", 0.35);
     } else {
@@ -661,6 +675,7 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
   }
 
   function step(dt, now) {
+    if (mind.robot) peak = grounded || swimming || dragging || beamed ? height : Math.max(peak, height);
     if (mind.earth) earthTick(dt);
     if (mind.overheat) magmaTick(dt);
     if (character === "red" && !charging && anger < 100) {
@@ -775,7 +790,8 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
             airSpeed = null;
             mode = "idle";
             timer = rand(0.5, 1.6);
-            if (thrown && impact > STUN_SPEED) stunned();
+            if (mind.robot && peak - landAt >= mind.robot.breakFall && !dead) { if (!handle.kill()) stunned(); } // fell from too high: it breaks apart (the last cube only gets stunned)
+            else if (thrown && impact > STUN_SPEED) stunned();
             else { squash("scale(1.25, 0.75)"); if (impact > 260) sfx("land", impact / 700); }
             thrown = false;
             if (climbed && landAt > 0) say("climb", 0.35);
@@ -817,9 +833,17 @@ function createLivingCube(world, stage, pet, registry, start = {}) {
     } else if (stun > 0) {
       tilt = Math.sin(now / 1000 * 18) * 7 * Math.min(1, stun / 1.2); // wobbles, less and less
     } else if (grounded) {
-      bounce = mode === "walk" ? -Math.abs(Math.sin(now / 1000 * 13)) * 2.5 : Math.sin(now / 1000 * 2.4) * -1.5;
+      bounce = mind.robot ? (mode === "walk" && vx !== 0 ? Math.sin(now / 1000 * 50) * 0.35 : 0) // the robot rolls: no steps, no breathing, only a small shake
+        : mode === "walk" ? -Math.abs(Math.sin(now / 1000 * 13)) * 2.5 : Math.sin(now / 1000 * 2.4) * -1.5;
     }
     if (charging) tilt = charging.dir * 10; // leaning into the charge
+    if (mind.robot) { // treads turn while it rolls; the spring shows while it is in the air
+      const rolling = grounded && !dragging && mode === "walk" && vx !== 0 && stun <= 0;
+      if (pet.classList.contains("is-rolling") !== rolling) pet.classList.toggle("is-rolling", rolling);
+      if (pet.classList.contains("roll-left") !== (facing < 0)) pet.classList.toggle("roll-left", facing < 0);
+      const air = !grounded && !dragging && !beamed && !swimming;
+      if (pet.classList.contains("is-air") !== air) pet.classList.toggle("is-air", air);
+    }
     // a spin turns it around its upright axis (a joyful twirl, left to right): it becomes a real box with depth while it turns
     const spinning = spinAngle !== 0;
     if (pet.classList.contains("is-spinning") !== spinning) pet.classList.toggle("is-spinning", spinning);
