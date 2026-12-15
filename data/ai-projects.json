@@ -1,6 +1,34 @@
 {
   "items": [
     {
+      "title": "NoteScan",
+      "kind": "Flutter · Dart · Android App",
+      "categories": [
+        "AI-assisted"
+      ],
+      "image": "assets/projects/notescan.webp",
+      "screenshots": [],
+      "icon": "",
+      "description": "Offline-first Flutter document scanner with live edge detection, non-destructive editing, PDF/DOCX/PPTX rendering, and PDF/PNG/JPG export. No ads, no accounts, camera permission only.",
+      "longDescription": "NoteScan is a fast, privacy-first, CamScanner-style document scanner built with Flutter. Designed for Android first, it works completely offline with no accounts, no ads, no cloud tracking, and requires only the camera permission.",
+      "highlights": [
+        "Smart Camera Scanning",
+        "Multi-Format File Import",
+        "Non-Destructive Page Editor",
+        "Document & Folder Managemen",
+        "Built-in Reader & Flexible Export"
+      ],
+      "tags": [
+        "Flutter",
+        "dart",
+        "riverpod",
+        "SQLite"
+      ],
+      "repo": "https://github.com/RahatAlamgir/note_scan",
+      "youtube": "",
+      "release": ""
+    },
+    {
       "title": "Flash Editor",
       "kind": "Rust · Windows desktop app",
       "categories": [
